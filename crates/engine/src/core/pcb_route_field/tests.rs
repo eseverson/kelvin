@@ -230,9 +230,15 @@ fn a_cached_tile_equals_a_fresh_tile_after_any_sequence_of_commits_rips_and_rese
     lay(&mut worlds, segment(V2::new(110 * SPOT, 110 * SPOT), V2::new(112 * SPOT, 110 * SPOT), 2, F_CU));
     store.sync(board, &worlds.kept, false);
     assert_eq!(tile_of(&mut worlds.tool, &mut store, true, 1, probe, corner).1, 0, "with rules that read places, any laid copper drops every tile");
-    for seed in 1..=3u64 {
-        let mut dice = Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+    let area = r#" (zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") (uuid "cccccccc-0003-4000-8000-000000000000") (name "keep") (hatch edge 0.5) (keepout (tracks allowed) (vias allowed) (pads allowed) (copperpour allowed) (footprints allowed)) (fill (thermal_gap 0.5) (thermal_bridge_width 0.5)) (polygon (pts (xy 97 97) (xy 111 97) (xy 111 111) (xy 97 111))))"#;
+    let rule = "(version 1)\n(rule \"keep\" (condition \"A.insideArea('keep')\") (constraint clearance (min 1mm)))\n";
+    let (placed, _) = on_disk("tile-cache-places", &(pads(7) + area), rule, project);
+    for (engine, class_only, seed) in [(&engine, true, 1), (&engine, true, 2), (&engine, true, 3), (&placed, false, 1), (&placed, false, 2)] {
+        let board = engine.design().pcb();
+        let inputs = RouterInputs::of(engine.design(), engine.project.as_ref(), None, None);
+        let mut dice = Dice(0x9e37_79b9_7f4a_7c15u64.wrapping_mul(seed));
         let mut worlds = Worlds::new(inputs.build(board).unwrap(), &inputs, board.clone(), &job);
+        assert_eq!(worlds.tool.clearances_read_only_item_classes(), class_only);
         let mut store = TileStore::default();
         let tiles = spots(&mut dice, 20);
         for step in 0..60 {
@@ -265,11 +271,14 @@ fn a_cached_tile_equals_a_fresh_tile_after_any_sequence_of_commits_rips_and_rese
                     lay(&mut worlds, walked(&mut dice, net));
                 }
             }
-            store.sync(board, &worlds.kept, true);
-            for (index, &(net, probe, corner)) in tiles.iter().enumerate() {
-                let (kept, _) = tile_of(&mut worlds.tool, &mut store, true, net, probe, corner);
-                let (fresh, _) = tile_of(&mut worlds.tool, &mut store, false, net, probe, corner);
-                assert_eq!(kept, fresh, "seed {seed} step {step} tile {index}");
+            for again in [false, true] {
+                store.sync(board, &worlds.kept, class_only);
+                for (index, &(net, probe, corner)) in tiles.iter().enumerate() {
+                    let (kept, hits) = tile_of(&mut worlds.tool, &mut store, true, net, probe, corner);
+                    let (fresh, _) = tile_of(&mut worlds.tool, &mut store, false, net, probe, corner);
+                    assert_eq!(kept, fresh, "seed {seed} step {step} tile {index} class only {class_only}");
+                    assert!(hits == 1 || !again, "seed {seed} step {step} tile {index} is not kept");
+                }
             }
         }
     }
