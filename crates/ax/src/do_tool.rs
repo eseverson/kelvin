@@ -120,16 +120,16 @@ fn facts_of<S>(state: &mut S, inner: Inner<S>) -> Result<Facts, String> {
     })
 }
 
-fn check_args(erc: bool, every: bool) -> Value {
-    let mut args = json!({ "erc": erc, "per_rule": if every { EVERY_LISTED } else { LISTED }, "identities": true });
-    if every {
-        args["every"] = json!(true);
+fn check_args(erc: bool) -> Value {
+    if erc {
+        json!({ "erc": true, "per_rule": LISTED, "identities": true })
+    } else {
+        json!({ "erc": false, "per_rule": EVERY_LISTED, "identities": true, "every": true })
     }
-    args
 }
 
-fn check<S>(state: &mut S, inner: Inner<S>, erc: bool, saved: bool, every: bool) -> Result<Value, String> {
-    let mut args = check_args(erc, every);
+fn check<S>(state: &mut S, inner: Inner<S>, erc: bool, saved: bool) -> Result<Value, String> {
+    let mut args = check_args(erc);
     if saved {
         args["saved"] = json!(true);
     }
@@ -140,28 +140,13 @@ fn check_ahead<S>(state: &mut S, inner: Inner<S>, wanted: Vec<Value>) -> bool {
     inner(state, "check", with_json(json!({ "ahead": wanted }))).is_ok_and(|answer| answer.text == AHEAD)
 }
 
-fn capped(report: &Value) -> bool {
-    report["rules"].as_array().into_iter().flatten().any(|group| group["capped"] == true)
-}
-
-fn checked_pair<S>(state: &mut S, inner: Inner<S>, erc: bool, mut ahead: bool) -> Result<(Value, Result<Value, String>), String> {
-    let mut every = false;
-    loop {
-        let early = ahead.then(|| check(state, inner, erc, false, every));
-        let outgrown = !erc && !every && early.as_ref().is_some_and(|after| after.as_ref().is_ok_and(capped));
-        if !outgrown {
-            let before = check(state, inner, erc, true, every)?;
-            if let Some(why) = before["unread"].as_str() {
-                return Err(format!("the saved files could not be read: {why}"));
-            }
-            let after = early.unwrap_or_else(|| check(state, inner, erc, false, every));
-            if erc || every || !(capped(&before) || after.as_ref().is_ok_and(capped)) {
-                return Ok((before, after));
-            }
-        }
-        every = true;
-        ahead = check_ahead(state, inner, vec![check_args(erc, every)]);
+fn checked_pair<S>(state: &mut S, inner: Inner<S>, erc: bool, ahead: bool) -> Result<(Value, Result<Value, String>), String> {
+    let early = ahead.then(|| check(state, inner, erc, false));
+    let before = check(state, inner, erc, true)?;
+    if let Some(why) = before["unread"].as_str() {
+        return Err(format!("the saved files could not be read: {why}"));
     }
+    Ok((before, early.unwrap_or_else(|| check(state, inner, erc, false))))
 }
 
 fn breaks_parity(verdict: &Value, unsaved: &[String]) -> bool {
@@ -341,6 +326,9 @@ fn run_request<S>(state: &mut S, keys: &mut Keys, inner: Inner<S>, args: Value, 
         let code = format!("kelvin.checkpoint({})", Value::from(name.as_str()));
         inner(state, "execute", with_why(with_json(json!({ "code": code, "preview": false })), &why))?;
     }
+    if save && !preview && keys.local && action.is_some() {
+        inner(state, "check", with_json(json!({ "hold_saved": true }))).ok();
+    }
     let mut plan_stopped: Option<String> = None;
     let output = match &action {
         None => None,
@@ -416,7 +404,7 @@ fn run_request<S>(state: &mut S, keys: &mut Keys, inner: Inner<S>, args: Value, 
                 .into_iter()
                 .filter(|&(_, erc, present, asked)| save && present || (verify == asked || (verify == Verify::All && present)) && !(erc && verify == Verify::All && only_the_board_is_unsaved(&facts.unsaved)))
                 .collect();
-            let ahead = check_ahead(state, inner, wanted.iter().map(|&(_, erc, ..)| check_args(erc, false)).collect());
+            let ahead = check_ahead(state, inner, wanted.iter().map(|&(_, erc, ..)| check_args(erc)).collect());
             for (name, erc, ..) in wanted {
                 let verdict = match checked_pair(state, inner, erc, ahead) {
                     Ok((before, Ok(after))) => {

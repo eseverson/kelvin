@@ -1918,3 +1918,15 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Code: `crates/engine/src/vcs/three_way/`.
 - Outputs: the joined file holds no new tokens and KiCad 10 reads it.
 - Decided: the owner, 2026-12-25 (feature approval).
+
+### A zone fill without area does not stop the STEP export
+
+- Lane: orchestrator, 0.2.6
+- Reason class: crashes
+- KiCad source: `libs/kimath/src/geometry/shape_poly_set.cpp`, `SHAPE_POLY_SET::Unfracture` and `splitCollinearOutlines`.
+- KiCad does: a fill whose outline runs back over itself leaves a polygon with no outline, and `splitCollinearOutlines` then reads the first outline of that empty polygon. On Windows `kicad-cli pcb export step --include-zones` ends without a file on `qa/data/pcbnew/issue24643`. On Linux the edges hash into other buckets and the export succeeds.
+- Kelvin does: `unfracture` (`crates/engine/src/geom/shape_poly_set/unfracture.rs`) drops a polygon that has no outline left.
+- Why: Kelvin stopped with a panic and wrote no STEP file.
+- Test: none. `kelvin pcb export step --include-zones` on `issue24643` stopped before the change and writes the file after it.
+- Outputs: no other output differs. A polygon without an outline has nothing to write.
+- Decided: orchestrator, 2026-12-25.
