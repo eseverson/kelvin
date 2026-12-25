@@ -35,6 +35,35 @@ kelvin sch diff v1.0 v1.1 schematic.kicad_sch -o changes.png
 
 Pass `FILE` alone to compare `HEAD` with the saved file, `REV FILE` to compare a commit, branch, or tag with the saved file, or `REV1 REV2 FILE` to compare two revisions. Pass `-o OUT.png` to draw the document along with before-and-after crops of each changed area. Set `--format` to `text`, `markdown` (for pull request comments), or `json`. Pass `--exit-code` to exit with `1` when the versions differ.
 
+### Pictures on pull requests
+
+This GitHub Action draws what a pull request changes on boards and schematics and keeps one comment up to date. Save it as `.github/workflows/board-diff.yml`:
+
+```yaml
+name: Board pictures
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: board-pictures-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: hridaya423/kelvin/.github/actions/board-diff@v0.2.6
+```
+
+- `pull-requests: write` posts the comment.
+- `contents: write` shows the pictures inside the comment: they go to a branch of their own, `kelvin-board-pictures`, never to your other branches. You can delete that branch at any time; old comments then lose their pictures. With `contents: read`, the comment links to the pictures in the run instead.
+- A pull request from a fork gets a read-only token, so the result goes to the job summary and the pictures stay with the run. Do not switch to `pull_request_target` to change that.
+- It runs on Linux x86_64 runners and downloads the latest Kelvin release, checked against the release's checksum. Set `with: version: 0.2.5` to stay on one release.
+
 ### Simulate
 
 ```text
