@@ -51,7 +51,7 @@ KiCad 11 files (up to 11.0 RC1) open, edit and save in the KiCad 11 format. Kelv
 - **Line end shapes** on board graphics (arrows, circles, squares) are drawn, checked and exported, and you can change or remove them in the properties panel.
 - **Copper thieving zones** refill with the pattern KiCad 11 makes. The zone dialog shows the fill type, turns a zone into solid or hatched fill, and edits the pattern.
 - **Knockout table cells** are drawn and plotted.
-- **Reference images** that are rotated or see-through are drawn unrotated and opaque, and stay as they are in the file.
+- **Reference images** that are turned or see-through show and plot that way. Kelvin has no control to set the angle or the see-through level.
 - **Pin-to-pad maps and variants that replace a symbol** are followed by netlists, the bill of materials and board updates. A SPICE netlist of a schematic with pin maps is refused.
 - **The design rules check and the electrical rules check** follow KiCad 11 for the rules it changed, such as line width, copper outside the board and wired hidden power pins. KiCad 11 can still report different items.
 

@@ -192,7 +192,8 @@ pub fn plot_bitmap(plotter: &mut dyn Plotter, bitmap: &Bitmap, background: bool,
     if !background {
         return;
     }
-    let Some(image) = crate::sch::wx_image::load_for_plot(&bitmap.data) else { return };
+    let Some(mut image) = crate::sch::wx_image::load_for_plot(&bitmap.data).map(|image| crate::sch::wx_image::turned(&image, bitmap.rotation)) else { return };
+    image.opacity = bitmap.opacity;
     plotter.set_color(&ctx.render.layer_color(LAYER_NOTES));
     plotter.set_current_line_width(ctx.render.default_pen_width(), None);
     let pixel_size_iu = f64::from(1000 * super::MILS) / f64::from(bitmap.ppi);

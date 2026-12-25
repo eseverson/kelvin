@@ -372,3 +372,24 @@ fn a_thieving_zone_keeps_its_fill_until_the_edit_names_another() {
     assert_eq!(kept, (ZoneFillMode::CopperThieving, ThievingPattern::Squares));
     assert_eq!(solid.0, ZoneFillMode::Polygons);
 }
+
+#[test]
+fn mirroring_a_turned_image_of_a_kicad_11_schematic_saves_the_opposite_angle() {
+    let png = crate::sch::items::base64_encode(&crate::sch::wx_image::encode_png(&crate::sch::wx_image::WxImage {
+        width: 2,
+        height: 1,
+        rgb: vec![0; 6],
+        alpha: None,
+        mask: None,
+        palette: false,
+        resolution: Default::default(),
+    }));
+    let source = format!(
+        "(kicad_sch (version 20261130) (generator \"eeschema\") (generator_version \"11.0\") (uuid \"11111111-1111-4111-8111-111111111111\") (paper \"A4\") (lib_symbols)\n(image (at 101.6 101.6) (rotate 30) (opacity 0.5) (uuid \"22222222-2222-4222-8222-222222222222\") (data \"{png}\")))\n"
+    );
+    let mut screen = crate::sch::parse_schematic(&source).expect("opens");
+    let Some(crate::sch::screen::SchItem::Bitmap(bitmap)) = screen.items.first_mut() else { panic!("an image") };
+    assert!(bitmap.mirror(bitmap.position.x, crate::geom::shape::FlipDirection::LeftRight));
+    let saved = crate::sch::write_schematic(&screen);
+    assert!(saved.contains("(rotate 330)") && saved.contains("(opacity 0.5)"), "{saved}");
+}

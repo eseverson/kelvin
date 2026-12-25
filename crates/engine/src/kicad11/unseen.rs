@@ -3,7 +3,6 @@ use crate::sexpr::{List, Node};
 
 use super::view::{self, Kind};
 
-const IMAGE_SCALE_VERSION: i32 = 20260623;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Gap {
@@ -17,7 +16,6 @@ pub enum Gap {
     LinkedPlacement,
     ExtrudedModel,
     FootprintHeight,
-    Image,
     PinDisplay,
     PinMap,
     StackedPinEscape,
@@ -69,7 +67,6 @@ impl Gap {
             Gap::LinkedPlacement => "links between placement rule areas",
             Gap::ExtrudedModel => "extruded 3D bodies",
             Gap::FootprintHeight => "footprint heights",
-            Gap::Image => "reference images (size, rotation or opacity may differ)",
             Gap::PinDisplay => "pin number display settings",
             Gap::PinMap => "pin-to-pad maps",
             Gap::StackedPinEscape => "stacked pin numbers with escaped characters",
@@ -124,7 +121,7 @@ impl Unseen {
             Output::DrillFiles => false,
             Output::DrillMap => gap == Gap::DrillSymbol || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
             Output::BoardOutline => gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
-            Output::SchematicPlot => matches!(gap, Gap::Ellipse | Gap::LineEnding | Gap::Image | Gap::PinDisplay),
+            Output::SchematicPlot => matches!(gap, Gap::Ellipse | Gap::LineEnding | Gap::PinDisplay),
             Output::Netlist => matches!(gap, Gap::StackedPinEscape | Gap::RuleAreaVariant),
             Output::PartsList => matches!(gap, Gap::RuleAreaVariant),
             Output::Statistics => gap == Gap::NonComponentPad || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
@@ -182,7 +179,7 @@ pub fn incomplete_check(unseen: &[Unseen]) -> Option<String> {
     (!relevant.is_empty()).then(|| format!("This check is incomplete: Kelvin does not read these items of the KiCad 11 file, so it did not check them: {}. Run the check in KiCad 11 too.", describe(relevant.into_iter())))
 }
 
-pub(super) fn collect(root: &List, kind: Kind, version: i32) -> Vec<Unseen> {
+pub(super) fn collect(root: &List, kind: Kind) -> Vec<Unseen> {
     let mut found = Vec::new();
     let whole = match kind {
         Kind::Board => "on the board",
@@ -190,22 +187,22 @@ pub(super) fn collect(root: &List, kind: Kind, version: i32) -> Vec<Unseen> {
         Kind::Schematic => "on the sheet",
         Kind::SymbolLib => "in the library",
     };
-    walk(root, "", kind, version, None, whole, &mut found);
+    walk(root, "", kind, None, whole, &mut found);
     found
 }
 
-fn walk(list: &List, parent: &str, kind: Kind, version: i32, layer: Option<&str>, place: &str, found: &mut Vec<Unseen>) {
+fn walk(list: &List, parent: &str, kind: Kind, layer: Option<&str>, place: &str, found: &mut Vec<Unseen>) {
     let name = list.name();
     let own = list.child("layer").or_else(|| list.child("layers")).map(|layers| layers.args().iter().filter_map(Node::as_atom).map(|atom| atom.raw).collect::<Vec<_>>().join(", "));
     let layer = own.as_deref().or(layer);
     let named = named_place(list);
     let place = named.as_deref().unwrap_or(place);
-    if let Some(gap) = gap_of(list, parent, kind, version) {
+    if let Some(gap) = gap_of(list, parent, kind) {
         add(found, gap, layer, place);
     }
     for node in &list.items {
         match node {
-            Node::List(child) => walk(child, name, kind, version, layer, place, found),
+            Node::List(child) => walk(child, name, kind, layer, place, found),
             Node::Atom(atom) if name == "attr" && atom.raw == "exclude_from_sim" && matches!(kind, Kind::Board | Kind::Footprint) => add(found, Gap::SimulationExclusion, None, place),
             Node::Atom(atom) if name == "pad" && atom.raw == "non_component" => add(found, Gap::NonComponentPad, None, place),
             Node::Atom(_) => {}
@@ -233,7 +230,7 @@ fn named_place(list: &List) -> Option<String> {
     }
 }
 
-fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
+fn gap_of(list: &List, parent: &str, kind: Kind) -> Option<Gap> {
     let name = list.name();
     if view::is_hidden(kind, parent, list) {
         return Some(match name {
@@ -244,7 +241,6 @@ fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
             "drill_symbol_profile" => Gap::DrillSymbol,
             "stackup_table" => Gap::StackupTable,
             "link" => Gap::LinkedPlacement,
-            "rotate" | "opacity" => Gap::Image,
             "grid_item" => Gap::GridItem,
             "net_chains" | "net_chain" | "passthrough" => Gap::NetChain,
             "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" | "ellipse" | "ellipse_arc" => Gap::Ellipse,
@@ -265,7 +261,6 @@ fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
     }
     match name {
         "tolerance" if parent == "drill_symbol_profile" => Some(Gap::DrillTolerance),
-        "image" if version >= IMAGE_SCALE_VERSION => Some(Gap::Image),
         "number" if parent == "pin" && list.atom(0).is_some_and(|atom| atom.raw.starts_with('[') && atom.raw.contains('\\')) => Some(Gap::StackedPinEscape),
         _ => None,
     }

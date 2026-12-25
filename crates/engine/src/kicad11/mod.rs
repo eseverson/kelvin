@@ -39,6 +39,12 @@ fn lf(source: &str) -> String {
     source.replace("\r\n", "\n")
 }
 
+const EXACT_IMAGE_PPI_VERSION: i32 = 20260623;
+
+pub(crate) fn exact_image_ppi(source: &str) -> bool {
+    header_version(source).is_some_and(|version| version >= EXACT_IMAGE_PPI_VERSION)
+}
+
 pub(crate) struct View {
     pub text: String,
     kind: Kind,
@@ -61,7 +67,7 @@ impl View {
         if bold {
             text = bold::bake(&text, kind);
         }
-        let unseen = unseen::collect(&view::tree(&renamed)?, kind, version);
+        let unseen = unseen::collect(&view::tree(&renamed)?, kind);
         let scaled = view::scaled_footprints(&view::tree(source)?);
         Ok(Some(View { text, kind, renamed, bold, unseen, scaled }))
     }
@@ -170,6 +176,8 @@ pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool
         "This is a KiCad 10 file, which cannot hold copper thieving zones. Add the item to a KiCad 11 file instead."
     } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout))) {
         "This is a KiCad 10 file, which cannot hold knockout table cells. Add the item to a KiCad 11 file instead."
+    } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::ReferenceImage(image) if image.rotation != 0.0 || image.opacity < 1.0)) {
+        "This is a KiCad 10 file, which cannot hold turned or see-through images. Add the item to a KiCad 11 file instead."
     } else {
         return None;
     };

@@ -10,6 +10,7 @@ use crate::project::Project;
 use crate::project::project_file::ProjectFile;
 use crate::sch::LibSymbol;
 use crate::sch::screen::SchItem;
+use crate::drawing_sheet::PngHeader;
 use crate::sch::variants::SchematicVariants;
 
 use crate::pcb::footprint::Footprint;
@@ -375,17 +376,33 @@ impl<'a> Commit<'a> {
         if !self.design.find(id).is_empty() {
             return Err(CommandError::DuplicateItem(id));
         }
-        self.refuse_newer_format(doc, &item)?;
+        let mut item = item;
+        self.fit_format(doc, &mut item)?;
         self.append(doc, item)
     }
 
-    fn refuse_newer_format(&self, doc: DocId, item: &Item) -> Result<(), CommandError> {
-        let Item::Board(board_item) = item else { return Ok(()) };
-        let kicad11 = || match doc {
-            DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
-            _ => self.design.pcb().kicad11.is_some(),
-        };
-        crate::kicad11::refuse_in_kicad10(board_item, kicad11).map_or(Ok(()), |message| Err(CommandError::Refused(message.to_owned())))
+    fn fit_format(&self, doc: DocId, item: &mut Item) -> Result<(), CommandError> {
+        match item {
+            Item::Board(board_item) => {
+                let kicad11 = || match doc {
+                    DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
+                    _ => self.design.pcb().kicad11.is_some(),
+                };
+                if let BoardItem::Drawing(Drawing::ReferenceImage(image)) = board_item {
+                    image.exact_ppi = kicad11();
+                }
+                crate::kicad11::refuse_in_kicad10(board_item, kicad11).map_or(Ok(()), |message| Err(CommandError::Refused(message.to_owned())))
+            }
+            Item::Sch(SchItem::Bitmap(bitmap)) => {
+                if self.design.screen(doc).kicad11.is_some() {
+                    bitmap.ppi = PngHeader::read(&bitmap.data).map_or(bitmap.ppi, |header| header.exact_ppi as i32);
+                } else if bitmap.rotation != 0.0 || bitmap.opacity < 1.0 {
+                    return Err(CommandError::Refused("This is a KiCad 10 file, which cannot hold turned or see-through images. Add the item to a KiCad 11 file instead.".to_owned()));
+                }
+                Ok(())
+            }
+            Item::Sch(_) => Ok(()),
+        }
     }
 
     pub(super) fn append(&mut self, doc: DocId, item: Item) -> Result<(), CommandError> {
@@ -478,7 +495,8 @@ impl<'a> Commit<'a> {
         if item.uuid() != id || (item.kind() != kind && !both_shapes) {
             return Err(CommandError::Refused(format!("The change does not match the item {kind} {id}.")));
         }
-        self.refuse_newer_format(doc, &item)?;
+        let mut item = item;
+        self.fit_format(doc, &mut item)?;
         let new_ids = item.ids();
         if new_ids != old_ids {
             let taken = self.design.reader_ids(doc);
