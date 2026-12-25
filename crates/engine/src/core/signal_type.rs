@@ -270,20 +270,14 @@ fn set(commit: &mut Commit, args: &Args) -> Result<(), CommandError> {
     let layers = report["targets"][0]["layers"].clone();
     let width = layers[0]["width"].as_i64();
     let profile = profile_name(asked.ohms, asked.pair);
-    commit.edit_project(|file| {
-        let mut settings = file.net_settings();
-        if let Some(class) = settings.classes.iter_mut().find(|class| class.name == placement.class) {
-            class.tuning_profile = Some(profile.clone());
-            let mm = width.map(|width| width as f64 / 1e6);
-            if asked.pair {
-                (class.diff_pair_width, class.diff_pair_gap) = (mm, gap.map(|gap| f64::from(gap) / 1e6));
-            } else {
-                class.track_width = mm;
-            }
-        }
-        file.set_net_settings(&settings);
-        Ok(())
-    })?;
+    let mut rule = json!({ "name": placement.class, "tuning_profile": profile });
+    if let Some(width) = width {
+        rule[if asked.pair { "diff_pair_width" } else { "track_width" }] = json!(width);
+    }
+    if let Some(gap) = gap {
+        rule["diff_pair_gap"] = json!(gap);
+    }
+    (setup::NET_CLASSES_MERGE.run)(commit, &Args::parse(setup::NET_CLASSES_MERGE.args, &json!({ "classes": [rule] }))?)?;
     commit.output(json!({
         "signal": asked.label,
         "netclass": placement.class,
