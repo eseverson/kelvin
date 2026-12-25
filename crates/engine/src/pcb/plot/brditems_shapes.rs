@@ -207,7 +207,7 @@ impl BrdItemsPlotter<'_> {
         let md = metadata(format, &gbr_metadata);
         if matches!(line_style, LineStyle::Default | LineStyle::Solid) {
             match eda.shape {
-                _ if (eda.has_line_endings() || board.kicad11.is_some()) && eda.open_body(thickness, board.design.max_error).is_some() => {
+                _ if eda.shape != ShapeType::EllipseArc && (eda.has_line_endings() || board.kicad11.is_some()) && eda.open_body(thickness, board.design.max_error).is_some() => {
                     self.plot_open_body(eda, thickness, md)
                 }
                 ShapeType::Segment => self.out.p().thick_segment(eda.start, eda.end, thickness, md),
@@ -296,7 +296,7 @@ impl BrdItemsPlotter<'_> {
                     }
                 }
             }
-        } else if eda.is_ellipse() {
+        } else if eda.is_ellipse() && !(eda.shape == ShapeType::EllipseArc && eda.has_line_endings()) {
             let settings = self.out.p().render_settings().clone();
             let out = &mut *self.out;
             stroke_ellipse(&eda.ellipse, eda.shape == ShapeType::EllipseArc, line_style, eda.width(), &settings, &mut |a, b| out.p().thick_segment(a, b, thickness, md));

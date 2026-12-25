@@ -114,6 +114,7 @@ pub enum Body {
     Segment(V2, V2),
     Arc { center: V2, start_angle: EdaAngle, angle: EdaAngle, radius: i32 },
     Curve([V2D; 4]),
+    Polyline(Vec<V2>),
     Nothing,
 }
 
@@ -262,8 +263,48 @@ impl EdaShape {
                 }
                 _ => (zero, zero),
             },
-            ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse | ShapeType::EllipseArc => (zero, zero),
+            ShapeType::EllipseArc => {
+                let e = self.ellipse;
+                let (sin_rot, cos_rot) = e.rotation.to_radians().sin_cos();
+                let outward = |theta: f64, sign: f64| {
+                    let dx = -f64::from(e.major) * theta.to_radians().sin() * sign;
+                    let dy = f64::from(e.minor) * theta.to_radians().cos() * sign;
+                    angle_of(dx * cos_rot - dy * sin_rot, dx * sin_rot + dy * cos_rot)
+                };
+                (outward(e.start, -1.0), outward(e.end, 1.0))
+            }
+            ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse => (zero, zero),
         }
+    }
+
+    fn shortened_ellipse_arc(&self, line_width: i32, max_error: i32) -> Body {
+        let mut points = self.ellipse_points(max_error);
+        let [start_depth, end_depth] = self.endings.map(|ending| ending.shorten_depth(line_width));
+        let total_depth = start_depth.max(0) + end_depth.max(0);
+        let count = points.len();
+        if count < 2 {
+            return Body::Nothing;
+        }
+        if total_depth <= 0 {
+            return Body::Polyline(points);
+        }
+        let (mut first, mut last) = (points[0].to_v2d(), points[count - 1].to_v2d());
+        let (second, penultimate) = (points[1].to_v2d(), points[count - 2].to_v2d());
+        let start_length = (second - first).euclidean_norm();
+        let end_length = (last - penultimate).euclidean_norm();
+        if count == 2 && start_length <= f64::from(total_depth) {
+            return Body::Nothing;
+        }
+        let along = |from: V2D, to: V2D, fraction: f64| V2D { x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction };
+        if start_depth > 0 {
+            first = if start_length > f64::from(start_depth) { along(first, second, f64::from(start_depth) / start_length) } else { second };
+        }
+        if end_depth > 0 {
+            last = if end_length > f64::from(end_depth) { along(last, penultimate, f64::from(end_depth) / end_length) } else { penultimate };
+        }
+        points[0] = V2::new(first.x as i32, first.y as i32);
+        points[count - 1] = V2::new(last.x as i32, last.y as i32);
+        Body::Polyline(points)
     }
 
     fn curve_tangents(&self, line_width: i32, max_error: i32) -> (EdaAngle, EdaAngle) {
@@ -338,7 +379,8 @@ impl EdaShape {
                 Some(Body::Arc { center: self.arc_center, start_angle: EdaAngle::degrees(start_angle), angle: EdaAngle::degrees(angle), radius })
             }
             ShapeType::Bezier => Some(self.shortened_curve(line_width, max_error).map_or(Body::Nothing, Body::Curve)),
-            ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse | ShapeType::EllipseArc => None,
+            ShapeType::EllipseArc => Some(self.shortened_ellipse_arc(line_width, max_error)),
+            ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse => None,
         }
     }
 
@@ -354,6 +396,7 @@ impl EdaShape {
             Body::Segment(start, end) => vec![GeomShape::Segment(ShapeSegment::new(start, end, width))],
             Body::Arc { center, start_angle, angle, .. } => vec![GeomShape::Arc(Box::new(self.arc_from(center, start_angle, angle, width)))],
             Body::Curve(curve) => Self::curve_polyline(curve, max_error).windows(2).map(|pair| GeomShape::Segment(ShapeSegment::new(pair[0], pair[1], width))).collect(),
+            Body::Polyline(ref points) => points.windows(2).map(|pair| GeomShape::Segment(ShapeSegment::new(pair[0], pair[1], width))).collect(),
             Body::Nothing => Vec::new(),
         }
     }

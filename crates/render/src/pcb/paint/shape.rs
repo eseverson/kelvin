@@ -2,6 +2,7 @@
 // bezier points), common/stroke_params.cpp (STROKE_PARAMS::Stroke), and pcbnew/pcb_shape.cpp (ViewGetLayers, ViewGetLOD).
 
 use kelvin_engine::pcb::plot::stroke::stroke_ellipse;
+use kelvin_engine::geom::shape::Shape as GeomShape;
 use kelvin_engine::plot::RenderSettings;
 use kelvin_engine::font::bezier::cubic_points;
 use kelvin_engine::geom::convert_basic_shapes_to_polygon::{transform_arc_to_polygon, transform_circle_to_polygon, transform_oval_to_polygon};
@@ -262,6 +263,13 @@ pub fn dashed_outline(shape: &EdaShape, style: LineStyle, width: i32, max_error:
             let pts = bezier_points(shape, max_error);
             for &[a, b] in pts.array_windows() {
                 stroke_segment(a, b, &pattern, &mut out);
+            }
+        }
+        ShapeType::EllipseArc if shape.has_line_endings() => {
+            for part in shape.open_body(shape.width(), max_error).iter().flat_map(|body| shape.body_shapes(body, shape.width(), max_error)) {
+                if let GeomShape::Segment(segment) = part {
+                    stroke_segment(segment.get_seg().a, segment.get_seg().b, &pattern, &mut out);
+                }
             }
         }
         ShapeType::Ellipse | ShapeType::EllipseArc => {

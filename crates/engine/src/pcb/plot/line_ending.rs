@@ -24,6 +24,11 @@ impl BrdItemsPlotter<'_> {
                     self.out.p().thick_segment(pair[0], pair[1], thickness, data);
                 }
             }
+            Some(Body::Polyline(points)) => {
+                for pair in points.windows(2) {
+                    self.out.p().thick_segment(pair[0], pair[1], thickness, data);
+                }
+            }
             Some(Body::Nothing) | None => {}
         }
     }
