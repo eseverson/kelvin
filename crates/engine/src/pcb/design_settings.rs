@@ -253,6 +253,9 @@ impl BoardDesignSettings {
             if let Some(value) = severities.get(DrcCode::LineWidth.settings_key()).or_else(|| severities.get(DrcCode::TextThickness.settings_key())) {
                 self.drc_severities.insert(DrcCode::LineWidth, severity_from_string(value));
             }
+            if let Some(value) = severities.get(DrcCode::FootprintScaledWithPads.settings_key()) {
+                self.drc_severities.insert(DrcCode::FootprintScaledWithPads, severity_from_string(value));
+            }
             if let Some(value) = severities.get(DrcCode::CopperOutsideBoard.settings_key()) {
                 self.drc_severities.insert(DrcCode::CopperOutsideBoard, severity_from_string(value));
             }
@@ -311,7 +314,10 @@ impl BoardDesignSettings {
     }
 
     pub fn severity(&self, code: DrcCode) -> Severity {
-        self.drc_severities.get(&code).copied().unwrap_or(Severity::Error)
+        self.drc_severities.get(&code).copied().unwrap_or(match code {
+            DrcCode::FootprintScaledWithPads => Severity::Warning,
+            _ => Severity::Error,
+        })
     }
 
     pub fn ignore(&self, code: DrcCode) -> bool {

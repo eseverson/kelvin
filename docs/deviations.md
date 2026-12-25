@@ -1968,3 +1968,24 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Code: `crates/engine/src/import/eagle/pcb_io_eagle_elements.rs`.
 - Outputs: the board holds a pad clearance that KiCad's import does not write.
 - Decided: the owner, 2026-12-25 (imports only, where old factory files prove it).
+
+## Lane 026-kicad11 (0.2.6)
+
+### The design check rounds the corners of a scaled pad as the Gerber files do
+
+- KiCad source: 11.0.0-rc1 `pcbnew/padstack.cpp` (`PADSTACK::RoundRectRadius`)
+- KiCad does: in a scaled footprint, the design check takes the corner radius of a rounded pad from the size before the scale. Its Gerber files take it from the scaled size.
+- Kelvin does: takes the scaled size in both, so the check sees the copper that is made. A track 0.014 mm from such a pad is a clearance error in Kelvin and a short in KiCad 11.
+- Why: a check of other copper than the factory makes can miss a fault or report a false one.
+- Code: `crates/engine/src/kicad11/scaled.rs`.
+- Outputs: none. Only design check results of KiCad 11 boards with scaled rounded pads.
+- Decided: 2026-12-25, by the orchestrator.
+
+### A scaled footprint with a part that cannot be scaled back saves at its real size
+
+- KiCad does: keeps the scale of every scaled footprint.
+- Kelvin does: when an edit adds a part to a scaled footprint that Kelvin cannot write at that scale (a custom-shaped pad, a dimension, a table, a barcode), the save writes the footprint with scale 1 and every part at the size it has on the board.
+- Why: the save must not fail or change the size of the copper.
+- Code: `crates/engine/src/kicad11/untouched.rs`.
+- Outputs: the same copper; the file holds scale 1 for that footprint.
+- Decided: 2026-12-25, by the orchestrator.

@@ -87,6 +87,8 @@ pub struct Bitmap {
     pub data: Vec<u8>,
     pub ppi: i32,
     pub transform_origin_offset: V2,
+    pub rotation: f64,
+    pub opacity: f64,
 }
 
 impl Bitmap {

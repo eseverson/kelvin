@@ -38,7 +38,7 @@ Nm board.edit_table border_width separators_width
 Nm board.edit_teardrops max_length max_width
 Nm board.edit_text_and_graphics line_width text_height text_width thickness
 Nm board.edit_tracks_and_vias filter_track_width filter_via_diameter track_width via_diameter via_drill
-Nm board.edit_zone clearance corner_radius hatch_gap hatch_width min_width outline_hatch_pitch spoke_width thermal_gap
+Nm board.edit_zone clearance corner_radius hatch_gap hatch_width min_width outline_hatch_pitch spoke_width thermal_gap thieving_gap thieving_line_width thieving_size
 Nm board.export_idf reference_point
 Nm board.export_vrml origin
 Mm board.import_graphics line_width

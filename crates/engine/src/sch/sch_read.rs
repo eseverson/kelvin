@@ -22,7 +22,7 @@ use super::sheet::{Sheet, SheetInstance, SheetPin, SheetSide};
 use super::plot::{inverse_transform, transform_coordinate};
 use super::symbol::{SYM_MIRROR_X, SYM_MIRROR_Y, Symbol, SymbolInstance, SymbolPin, Transform, Variant};
 use super::{SEXPR_SCHEMATIC_FILE_VERSION, SchError, write_schematic};
-use crate::kicad11::{Kind, View, header_version};
+use crate::kicad11::{Kind, View, exact_image_ppi, header_version};
 use std::sync::Arc;
 
 pub fn parse_schematic(source: &str) -> Result<Screen, SchError> {
@@ -50,6 +50,13 @@ fn view_of(source: &str) -> Result<Option<View>, SchError> {
 
 fn keep_origin(screen: &mut Screen, view: View, source: &str) {
     screen.version = header_version(source).unwrap_or(screen.version);
+    if exact_image_ppi(source) {
+        for item in &mut screen.items {
+            if let SchItem::Bitmap(bitmap) = item {
+                bitmap.ppi = crate::drawing_sheet::PngHeader::read(&bitmap.data).map_or(bitmap.ppi, |header| header.exact_ppi as i32);
+            }
+        }
+    }
     let base = write_schematic(screen);
     screen.kicad11 = Some(Arc::new(view.origin(source, base)));
 }

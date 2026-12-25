@@ -50,13 +50,12 @@ KiCad 11 files (up to 11.0 RC1) open, edit and save in the KiCad 11 format. Kelv
 - **Ellipses and elliptical arcs** on boards, footprints, schematics and symbols are drawn, checked, edited and plotted. The properties panel changes their radii, rotation and arc angles. A KiCad 10 file cannot hold an ellipse.
 - **Line end shapes** (arrows, circles, squares) on board, schematic and symbol graphics are drawn and exported. On boards they are also checked, and you can change or remove them in the properties panel. A KiCad 10 file cannot hold them.
 - **Extruded 3D bodies** on footprints are shown in the 3D view and renders and exported to STEP and the mesh formats. Their settings cannot be edited yet. A KiCad 10 file cannot hold them.
-- **Copper thieving zones** refill with the pattern KiCad 11 makes. Their pattern settings cannot be edited yet.
+- **Copper thieving zones** refill with the pattern KiCad 11 makes. The zone dialog shows the fill type, turns a zone into solid or hatched fill, and edits the pattern.
 - **Knockout table cells** are drawn and plotted.
-- **Reference images** that are rotated or see-through are drawn unrotated and opaque, and stay as they are in the file.
+- **Reference images** that are turned or see-through show and plot that way. Kelvin has no control to set the angle or the see-through level.
 - **Pin-to-pad maps and variants that replace a symbol** are followed by netlists, the bill of materials and board updates. A SPICE netlist of a schematic with pin maps is refused.
 - **The design rules check and the electrical rules check** follow KiCad 11 for the rules it changed, such as line width, copper outside the board and wired hidden power pins. KiCad 11 can still report different items.
-
-A footprint scaled to another size cannot be opened yet.
+- **Scaled footprints** show at their scaled size, and a save keeps the scale. A file does not open when a scaled footprint has a custom-shaped pad, a dimension, a table or a barcode, or, with a different scale on each axis, a rounded rectangle or a polygon with arcs.
 
 To go back to KiCad 10, open the same project files in KiCad 10. Every intentional difference from KiCad 10.0.8 is listed in [deviations.md](https://github.com/hridaya423/kelvin/blob/main/docs/deviations.md). Because Kelvin and KiCad can flag different items on the same design, run checks in both before fabricating an important board.
 

@@ -222,7 +222,7 @@ pub fn groups(items: &[Picked], count: usize, board: Option<&Board>, origin: Opt
         }
         let named: Vec<_> = kinds.iter().map(|&kind| (kind, properties::named(kind, prop.name))).collect();
         if let Some((value, current)) = common_value(items, prop, &named, board, origin) {
-            let edit = edit_of(items, prop, &named, &value, current, board.is_some());
+            let edit = edit_of(items, prop, &named, &value, current, board);
             shown.push((prop.group, Property { name: prop.name.into(), label: None, value, edit }));
         }
     }
@@ -487,7 +487,7 @@ fn choices(prop: &Prop) -> Option<Choices> {
     }
 }
 
-fn edit_of(items: &[Picked], prop: &'static Prop, named: &Named, value: &PropValue, current: Option<Value>, on_board: bool) -> Edit {
+fn edit_of(items: &[Picked], prop: &'static Prop, named: &Named, value: &PropValue, current: Option<Value>, board: Option<&Board>) -> Edit {
     if *value == PropValue::Unavailable {
         return Edit::ReadOnly(Some("Kelvin cannot read this property yet.".into()));
     }
@@ -506,13 +506,16 @@ fn edit_of(items: &[Picked], prop: &'static Prop, named: &Named, value: &PropVal
         if listed.prop.read_only || !is_writable(class, &listed, &cx, &picked.item) {
             return Edit::ReadOnly(None);
         }
-        if accessor.is_some_and(|a| !a.incomplete.is_empty() && !(on_board && kelvin_engine::core::board_property_completed(picked.item.kind(), prop.name))) {
+        if accessor.is_some_and(|a| !a.incomplete.is_empty() && !(board.is_some() && kelvin_engine::core::board_property_completed(picked.item.kind(), prop.name))) {
             return Edit::ReadOnly(Some("Kelvin cannot set this property yet.".into()));
         }
     }
     let current = current.as_ref().and_then(Value::as_int);
     match (prop.kind, prop.display) {
         (_, Display::Net) | (ValueKind::Enum(Choices::Nets), _) => Edit::Choice { list: ChoiceList::Nets, current },
+        (ValueKind::Enum(Choices::Fixed([solid_and_hatch @ .., _])), _) if prop.name == "Fill Mode" && board.is_some_and(|board| board.kicad11.is_none()) => {
+            Edit::Choice { list: ChoiceList::Fixed(solid_and_hatch), current }
+        }
         (ValueKind::Enum(Choices::Fixed(list)), _) => Edit::Choice { list: ChoiceList::Fixed(list), current },
         (ValueKind::Enum(Choices::AllLayers), _) => Edit::Choice { list: ChoiceList::Layers { copper }, current },
         (ValueKind::Enum(Choices::FootprintLayers), _) => Edit::Choice { list: ChoiceList::Sides, current },

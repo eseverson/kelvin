@@ -1,5 +1,7 @@
 mod bold;
 mod merge;
+mod scaled;
+mod untouched;
 #[cfg(test)]
 mod tests;
 mod unseen;
@@ -32,11 +34,18 @@ pub struct Origin {
     base: String,
     bold: bool,
     unseen: Vec<Unseen>,
+    scaled: Vec<String>,
 }
 
 // Forced by KiCad: on Windows it writes CRLF, and Kelvin's text writer turns each newline of its own output into CRLF.
 fn lf(source: &str) -> String {
     source.replace("\r\n", "\n")
+}
+
+const EXACT_IMAGE_PPI_VERSION: i32 = 20260623;
+
+pub(crate) fn exact_image_ppi(source: &str) -> bool {
+    header_version(source).is_some_and(|version| version >= EXACT_IMAGE_PPI_VERSION)
 }
 
 pub(crate) struct View {
@@ -45,6 +54,7 @@ pub(crate) struct View {
     renamed: String,
     bold: bool,
     unseen: Vec<Unseen>,
+    scaled: Vec<String>,
 }
 
 impl View {
@@ -60,18 +70,23 @@ impl View {
         if bold {
             text = bold::bake(&text, kind);
         }
-        let unseen = unseen::collect(&view::tree(&renamed)?, kind, version);
-        Ok(Some(View { text, kind, renamed, bold, unseen }))
+        let unseen = unseen::collect(&view::tree(&renamed)?, kind);
+        let scaled = view::scaled_footprints(&view::tree(source)?);
+        Ok(Some(View { text, kind, renamed, bold, unseen, scaled }))
     }
 
     pub(crate) fn origin(self, source: &str, base: String) -> Origin {
-        Origin { kind: self.kind, original: lf(source), renamed: self.renamed, base, bold: self.bold, unseen: self.unseen }
+        Origin { kind: self.kind, original: lf(source), renamed: self.renamed, base, bold: self.bold, unseen: self.unseen, scaled: self.scaled }
     }
 }
 
 impl Origin {
     pub fn unseen(&self) -> &[Unseen] {
         &self.unseen
+    }
+
+    pub(crate) fn is_scaled(&self, footprint: &str) -> bool {
+        self.scaled.iter().any(|uuid| uuid == footprint)
     }
 
     pub(crate) fn original(&self) -> &str {
@@ -96,14 +111,14 @@ impl Origin {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ViewError {
     Syntax(ParseError),
-    ScaledFootprint,
+    ScaledFootprint(&'static str),
 }
 
 impl std::fmt::Display for ViewError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ViewError::Syntax(error) => write!(f, "syntax error: {error}"),
-            ViewError::ScaledFootprint => write!(f, "this KiCad 11 file has a scaled footprint, which Kelvin cannot open yet"),
+            ViewError::ScaledFootprint(what) => write!(f, "this KiCad 11 file has a scaled footprint with {what}, which Kelvin cannot open yet. Unscale that footprint in KiCad 11 to open the file."),
         }
     }
 }
@@ -145,6 +160,7 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
 }
 
 const NO_ELLIPSES: &str = "This is a KiCad 10 file, which cannot hold ellipses. Add the item to a KiCad 11 file instead.";
+const NO_TURNED_IMAGES: &str = "This is a KiCad 10 file, which cannot hold turned or see-through images. Add the item to a KiCad 11 file instead.";
 const NO_LINE_ENDS: &str = "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.";
 
 pub(crate) fn refuse_in_kicad10_schematic(items: &[&SchItem], symbol: Option<&LibSymbol>, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
@@ -162,6 +178,8 @@ pub(crate) fn refuse_in_kicad10_schematic(items: &[&SchItem], symbol: Option<&Li
         NO_ELLIPSES
     } else if shapes.iter().any(|shape| has_endings(&shape.endings)) || items.iter().any(|item| matches!(item, SchItem::Line(line) if has_endings(&line.endings))) {
         NO_LINE_ENDS
+    } else if items.iter().any(|item| matches!(item, SchItem::Bitmap(bitmap) if bitmap.rotation != 0.0 || bitmap.opacity < 1.0)) {
+        NO_TURNED_IMAGES
     } else {
         return None;
     };
@@ -191,6 +209,8 @@ pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool
         "This is a KiCad 10 file, which cannot hold copper thieving zones. Add the item to a KiCad 11 file instead."
     } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout))) {
         "This is a KiCad 10 file, which cannot hold knockout table cells. Add the item to a KiCad 11 file instead."
+    } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::ReferenceImage(image) if image.rotation != 0.0 || image.opacity < 1.0)) {
+        NO_TURNED_IMAGES
     } else {
         return None;
     };

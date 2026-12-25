@@ -7,6 +7,8 @@ use crate::pcb::drc::provider::RunOptions;
 use crate::pcb::layer::{B_CU, F_CU};
 use crate::sch::erc::describe::Units;
 
+use crate::pcb::zone::{ThievingPattern, ZoneFillMode};
+
 use super::{Output, refusal};
 
 const TABLE: &str = "22222222-2222-2222-2222-222222222222";
@@ -333,4 +335,84 @@ fn a_netlist_of_a_mapped_symbol_names_the_footprint_pads() {
     std::fs::write(&file, source).unwrap();
     let netlist = crate::sch::netlist::export_file(&file, crate::jobs::SchNetlistFormat::KicadXml, &[]).unwrap();
     assert!(netlist.contains(r#"pin="1" pinfunction="PB_1""#) && !netlist.contains(r#"pin="B" pinfunction"#), "{netlist}");
+}
+
+#[test]
+fn a_scaled_footprint_shows_scaled_and_saves_an_edit_without_a_size_change() {
+    let source = r#"(kicad_pcb (version 20261031) (generator "pcbnew") (generator_version "11.0")
+(general (thickness 1.6)) (paper "A4")
+(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+(setup (pad_to_mask_clearance 0))
+(footprint "a:b" (layer "F.Cu") (uuid "11111111-1111-1111-1111-111111111111")
+(transform (translate 100 50) (rotate 90) (scale 2 0.5))
+(fp_circle (center 0 0) (end 1 0) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Cu") (uuid "22222222-2222-2222-2222-222222222222"))
+(pad "1" smd rect (at 1 2 90) (size 1 0.4) (layers "F.Cu") (uuid "33333333-3333-3333-3333-333333333333"))
+)
+)
+"#;
+    let mut board = crate::pcb::parse_board(source).expect("the board opens");
+    let pad = &mut board.footprints[0].pads[0];
+    assert_eq!((pad.pos.x, pad.pos.y), (101_000_000, 48_000_000));
+    let size = pad.padstack.copper_layer(F_CU).shape.size;
+    assert_eq!((size.x, size.y), (2_000_000, 200_000));
+    pad.pos.x += 1_000_000;
+    pad.padstack.set_size(crate::geom::V2::new(4_000_000, 400_000), F_CU);
+    let written = crate::pcb::write_board(&board);
+    let flat = written.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("(scale 2 0.5)"), "{flat}");
+    assert!(flat.contains("(at 1 4 90) (size 2 0.8)"), "{flat}");
+    assert!(flat.contains("(fp_circle (center 0 0) (end 1 0)"), "{flat}");
+    board.footprints[0].pads[0].padstack.copper_layer_mut(F_CU).shape.shape = crate::pcb::padstack::PadShape::Custom;
+    let written = crate::pcb::write_board(&board);
+    let flat = written.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("(scale 1 1)") && flat.contains("(at 2 2 90) (size 4 0.4)"), "a custom pad cannot be written at a scale: {flat}");
+}
+
+#[test]
+fn a_thieving_zone_keeps_its_fill_until_the_edit_names_another() {
+    let dir = folder("thieving");
+    let file = dir.join("b.kicad_pcb");
+    let source = r#"(kicad_pcb (version 20261031) (generator "pcbnew") (generator_version "11.0")
+(general (thickness 1.6)) (paper "A4")
+(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+(setup (pad_to_mask_clearance 0))
+(zone (layer "F.Cu") (uuid "11111111-1111-1111-1111-111111111111") (hatch edge 0.5) (connect_pads no (clearance 0.5)) (min_thickness 0.25)
+(fill (mode thieving) (thieving (type dots) (size 0.5) (gap 1) (width 0.3) (stagger no) (orientation 0)))
+(polygon (pts (xy 0 0) (xy 10 0) (xy 10 10))))
+)
+"#;
+    std::fs::write(&file, source).expect("the board is written");
+    let mut engine = Engine::open(&file).expect("the board opens");
+    let edit = |engine: &mut Engine, mut args: serde_json::Value| {
+        args["selection"] = serde_json::json!(["11111111-1111-1111-1111-111111111111"]);
+        engine.apply_batch(&[Call { command: "board.edit_zone".to_owned(), args }]).expect("the zone is edited");
+        let zone = engine.design().pcb().zones[0].clone();
+        (zone.fill_mode, zone.thieving.pattern)
+    };
+    let kept = edit(&mut engine, serde_json::json!({ "thieving_pattern": "squares" }));
+    let solid = edit(&mut engine, serde_json::json!({ "fill_mode": "solid" }));
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(kept, (ZoneFillMode::CopperThieving, ThievingPattern::Squares));
+    assert_eq!(solid.0, ZoneFillMode::Polygons);
+}
+
+#[test]
+fn mirroring_a_turned_image_of_a_kicad_11_schematic_saves_the_opposite_angle() {
+    let png = crate::sch::items::base64_encode(&crate::sch::wx_image::encode_png(&crate::sch::wx_image::WxImage {
+        width: 2,
+        height: 1,
+        rgb: vec![0; 6],
+        alpha: None,
+        mask: None,
+        palette: false,
+        resolution: Default::default(),
+    }));
+    let source = format!(
+        "(kicad_sch (version 20261130) (generator \"eeschema\") (generator_version \"11.0\") (uuid \"11111111-1111-4111-8111-111111111111\") (paper \"A4\") (lib_symbols)\n(image (at 101.6 101.6) (rotate 30) (opacity 0.5) (uuid \"22222222-2222-4222-8222-222222222222\") (data \"{png}\")))\n"
+    );
+    let mut screen = crate::sch::parse_schematic(&source).expect("opens");
+    let Some(crate::sch::screen::SchItem::Bitmap(bitmap)) = screen.items.first_mut() else { panic!("an image") };
+    assert!(bitmap.mirror(bitmap.position.x, crate::geom::shape::FlipDirection::LeftRight));
+    let saved = crate::sch::write_schematic(&screen);
+    assert!(saved.contains("(rotate 330)") && saved.contains("(opacity 0.5)"), "{saved}");
 }

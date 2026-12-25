@@ -46,6 +46,7 @@ pub enum DrcCode {
     LibFootprintMismatch,
     PadThWithNoHole,
     Footprint,
+    FootprintScaledWithPads,
     UnresolvedVariable,
     AssertionFailure,
     GenericWarning,
@@ -76,7 +77,7 @@ pub enum DrcCode {
 use DrcCode::*;
 
 impl DrcCode {
-    pub const ALL: [DrcCode; 69] = [
+    pub const ALL: [DrcCode; 70] = [
         UnconnectedItems,
         ShortingItems,
         AllowedItems,
@@ -121,6 +122,7 @@ impl DrcCode {
         LibFootprintMismatch,
         PadThWithNoHole,
         Footprint,
+        FootprintScaledWithPads,
         UnresolvedVariable,
         AssertionFailure,
         GenericWarning,
@@ -271,6 +273,7 @@ impl DrcCode {
             LibFootprintMismatch => ("Footprint doesn't match copy in library", "lib_footprint_mismatch"),
             PadThWithNoHole => ("Through hole pad has no hole", "through_hole_pad_without_hole"),
             Footprint => ("Footprint is not valid", "footprint"),
+            FootprintScaledWithPads => ("Footprint with pads is scaled (physical part size unchanged)", "footprint_scaled_with_pads"),
             UnresolvedVariable => ("Unresolved text variable", "unresolved_variable"),
             AssertionFailure => ("Assertion failure", "assertion_failure"),
             GenericWarning => ("Warning", "generic_warning"),
