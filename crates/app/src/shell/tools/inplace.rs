@@ -9,13 +9,15 @@ use rune::{El, Key, KeyEvent, TextEdit, Tx, col, edit_access, el, row, spacer, t
 use serde_json::{Value, json};
 
 use super::super::chrome::{self, surface};
+use super::super::feedback::Kind;
 use super::super::keymap::Action;
 use super::super::model::ItemAction;
 use super::super::{State, View, dock, inspector};
 use crate::theme::{motion, radius, space, text as ty};
 
 const CARD_W: f32 = 260.0;
-const CARD_H: f32 = 112.0;
+const CARD_H: f32 = 90.0;
+const ERROR_H: f32 = 24.0;
 const FIELD_KEY: &str = "inplace-input";
 const MAIN_FIELDS: [&str; 3] = ["Reference", "Value", "Footprint"];
 
@@ -24,6 +26,7 @@ pub struct InPlace {
     card: Option<Box<Card>>,
     asked: Option<Vec<Kiid>>,
     pending: Option<&'static str>,
+    typing: bool,
 }
 
 struct Card {
@@ -278,13 +281,20 @@ pub fn poll(s: &mut State, tx: &mut Tx) {
     if let Some(name) = s.tools.inplace.pending.take() {
         s.begin_edit(name, tx);
         tx.focus_when_shown(inspector::FIELD, true);
+        s.tools.inplace.typing = s.ui.inspect.row.is_some();
+    } else if s.tools.inplace.typing && s.ui.inspect.row.is_none() {
+        s.tools.inplace.typing = false;
+        s.tools.inplace.asked = None;
     }
     let left = s.tools.inplace.card.as_ref().is_some_and(|card| match &card.target {
         Target::Field { id, .. } => s.ui.view != View::Schematic || !s.shown_selection().iter().any(|picked| picked == id || super::owner_of_field(s, *picked).is_some_and(|(owner, _)| owner == *id)),
         Target::Label(_) => s.ui.view != View::Schematic,
     });
     if left && !commit(s) {
-        close(s);
+        let refused = s.tools.inplace.card.take().filter(|card| !card.input.text.trim().is_empty());
+        if let Some(Card { input, error: Some(why), .. }) = refused.map(|card| *card) {
+            s.say(Kind::Refusal { near: None }, &format!("Not saved: {}", input.text), why);
+        }
     }
     if let Some(card) = s.tools.inplace.card.as_mut()
         && std::mem::take(&mut card.focus)
@@ -342,9 +352,10 @@ pub fn view(s: &State) -> Option<El> {
     let [at_x, at_y] = super::screen(s, card.at);
     let [viewport_w, viewport_h] = s.canvases[canvas].viewport();
     let [left, top] = crate::shell::frame::canvas_origin(s, canvas);
-    let floor = viewport_h as f32 - crate::shell::frame::ABOVE_PALETTE - CARD_H;
+    let tall = if invalid { CARD_H + ERROR_H } else { CARD_H };
+    let floor = viewport_h as f32 - crate::shell::frame::ABOVE_PALETTE - tall;
     let x = left + (at_x - 8.0).min(viewport_w as f32 - CARD_W - space::EDGE).max(space::EDGE);
-    let beside = if card.above && at_y - 8.0 - CARD_H >= space::EDGE { at_y - 8.0 - CARD_H } else { at_y + 8.0 };
+    let beside = if card.above && at_y - 8.0 - tall >= space::EDGE { at_y - 8.0 - tall } else { at_y + 8.0 };
     let y = top + beside.min(floor).max(space::EDGE);
     Some(panel.pin(Some(x), Some(y), None, None))
 }

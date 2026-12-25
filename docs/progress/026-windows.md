@@ -29,3 +29,4 @@ Total for these: about 37 window opens down to 0. Kept: zone properties (fields 
 
 ## Not proven
 - Not tried by hand in a windowed app; no macOS or Windows run.
+- Orchestrator review: E, type, Enter can be repeated on the same track; only E twice in a row opens the window (replayed). A refused edit after a click elsewhere says what was not saved.
