@@ -131,7 +131,7 @@ pub(crate) fn search_in(
                     return;
                 }
                 if let Some((score, exact)) = score_item(&matchers, terms) {
-                    scored.push(Scored { hit: SearchHit { score, exact, ..hit(row, name, description, keywords, pad_count) }, library_order });
+                    scored.push(Scored { hit: SearchHit { score, exact, ..hit(&row.nickname, name, description, keywords, pad_count) }, library_order });
                 }
             }),
             Err(error) => problems.push(format!("{}: {error}", row.nickname)),
@@ -223,16 +223,16 @@ pub fn chooser_search(manager: &LibraryManager, kind: LibraryKind, text: &str, l
         .iter()
         .map(|ranked| {
             let entry = entry_of(ranked);
-            SearchHit { score: ranked.score, exact: ranked.exact, ..hit(rows[ranked.library_order], entry.name, entry.description, entry.keywords, entry.pins) }
+            SearchHit { score: ranked.score, exact: ranked.exact, ..hit(&rows[ranked.library_order].nickname, entry.name, entry.description, entry.keywords, entry.pins) }
         })
         .collect();
     SearchResult { total, hits, problems: Vec::new() }
 }
 
-fn hit(row: &LibraryRow, name: &str, description: &str, keywords: &str, pins: usize) -> SearchHit {
+pub(super) fn hit(nickname: &str, name: &str, description: &str, keywords: &str, pins: usize) -> SearchHit {
     SearchHit {
-        lib_id: format!("{}:{name}", row.nickname),
-        library: row.nickname.clone(),
+        lib_id: format!("{nickname}:{name}"),
+        library: nickname.to_string(),
         name: name.to_string(),
         description: description.to_string(),
         keywords: keywords.to_string(),

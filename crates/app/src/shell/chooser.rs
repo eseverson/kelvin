@@ -5,7 +5,7 @@ use kelvin_engine::geom::V2;
 use kelvin_engine::kiid::Kiid;
 use kelvin_engine::library::search::{SearchHit, chooser_search};
 use kelvin_engine::library::{LibraryKind, LibraryManager};
-use kelvin_engine::sch::lib_symbol::{PowerKind, str_num_cmp_ignore_case};
+use kelvin_engine::sch::lib_symbol::str_num_cmp_ignore_case;
 use kelvin_engine::sch::screen::SchItem;
 use kelvin_render::library::{Preview, board_preview, footprint_preview, schematic_preview, symbol_preview};
 use rune::{Cursor, El, Key, TextEdit, col, edit_access, el, icon, row, spacer, text, text_input};
@@ -264,6 +264,12 @@ fn ensure_loading(s: &mut State, kind: LibraryKind) {
     }
 }
 
+pub(super) fn list_missing(s: &mut State) {
+    if let Some(kind) = s.chooser.as_ref().filter(|chooser| chooser.blocks.is_none() && chooser.unfold.is_none()).map(Chooser::kind) {
+        ensure_loading(s, kind);
+    }
+}
+
 fn check_libraries(s: &mut State, kind: LibraryKind) {
     match s.engine.as_ref() {
         Some(engine) if engine.libraries().all_listed(kind) => engine.libraries().list_all_reporting(kind, &|_| {}),
@@ -320,13 +326,6 @@ fn heading(library: &str, title: &str, open: bool) -> SearchHit {
 const RECENT: &str = "Recently Used";
 const PLACED: &str = "Already Placed";
 
-fn symbol_hit(libraries: &LibraryManager, lib_id: &str, power: bool) -> Option<SearchHit> {
-    let lib = libraries.symbol(lib_id).ok().filter(|lib| (lib.power != PowerKind::Normal) == power)?;
-    let (library, name) = lib_id.split_once(':')?;
-    let description = lib.field_by_name("Description").map(|field| field.text.text.clone()).unwrap_or_default();
-    Some(hit(library, name, description, lib.keywords, 0))
-}
-
 fn footprint_hit(libraries: &LibraryManager, lib_id: &str) -> Option<SearchHit> {
     let footprint = libraries.footprint(lib_id).ok()?;
     let (library, name) = lib_id.split_once(':')?;
@@ -353,8 +352,8 @@ fn placed_ids(design: &kelvin_engine::core::Design) -> Vec<String> {
 
 fn grouped_hits(engine: &kelvin_engine::core::Engine, history: &[String], power: bool, expanded: &[String]) -> Vec<SearchHit> {
     let libraries = engine.libraries();
-    let recent: Vec<SearchHit> = history.iter().filter_map(|id| symbol_hit(libraries, id, power)).collect();
-    let mut placed: Vec<SearchHit> = placed_ids(engine.design()).iter().filter_map(|id| symbol_hit(libraries, id, power)).collect();
+    let recent: Vec<SearchHit> = history.iter().filter_map(|id| libraries.symbol_hit(id, power)).collect();
+    let mut placed: Vec<SearchHit> = placed_ids(engine.design()).iter().filter_map(|id| libraries.symbol_hit(id, power)).collect();
     placed.sort_by(|a, b| a.name.cmp(&b.name));
     let mut hits = Vec::new();
     for (title, members) in [(RECENT, recent), (PLACED, placed)] {
@@ -364,28 +363,21 @@ fn grouped_hits(engine: &kelvin_engine::core::Engine, history: &[String], power:
         }
     }
     if !power {
-        hits.extend(symbol_tree(libraries, expanded));
+        hits.extend(library_rows(libraries, LibraryKind::Symbol, expanded));
     }
     hits
 }
 
-fn library_rows(libraries: &LibraryManager, kind: LibraryKind, expanded: &[String], parts: impl Fn(&str) -> Option<Vec<SearchHit>>) -> Vec<SearchHit> {
+fn library_rows(libraries: &LibraryManager, kind: LibraryKind, expanded: &[String]) -> Vec<SearchHit> {
     let mut nicknames: Vec<&String> = libraries.chooser_rows(kind).map(|library| &library.nickname).collect();
     nicknames.sort_by(|a, b| str_num_cmp_ignore_case(a, b));
     let mut rows = Vec::new();
     for nickname in nicknames {
-        let loaded = expanded.contains(nickname).then(|| parts(nickname)).flatten();
+        let loaded = if expanded.contains(nickname) { libraries.library_hits(kind, nickname).ok() } else { None };
         rows.push(heading(nickname, nickname, loaded.is_some()));
         rows.extend(loaded.into_iter().flatten());
     }
     rows
-}
-
-fn symbol_tree(libraries: &LibraryManager, expanded: &[String]) -> Vec<SearchHit> {
-    library_rows(libraries, LibraryKind::Symbol, expanded, |nickname| {
-        let library = libraries.symbol_library(nickname).ok()?;
-        Some(library.infos.iter().map(|info| hit(nickname, &info.name, info.description.clone(), info.keywords.clone(), info.pins)).collect())
-    })
 }
 
 fn browse(libraries: &LibraryManager, history: &[String], expanded: &[String]) -> Vec<SearchHit> {
@@ -393,10 +385,7 @@ fn browse(libraries: &LibraryManager, history: &[String], expanded: &[String]) -
     if !rows.is_empty() {
         rows.insert(0, heading("", RECENT, false));
     }
-    rows.extend(library_rows(libraries, LibraryKind::Footprint, expanded, |nickname| {
-        let library = libraries.footprint_library(nickname).ok()?;
-        Some(library.infos.iter().map(|info| hit(nickname, &info.name, info.description.clone(), info.keywords.clone(), info.pad_count)).collect())
-    }));
+    rows.extend(library_rows(libraries, LibraryKind::Footprint, expanded));
     rows
 }
 

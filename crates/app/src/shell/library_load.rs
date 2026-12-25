@@ -119,6 +119,9 @@ impl State {
             Then::Search(_) => chooser::search_again(self),
             Then::Preview => chooser::refresh_preview(self),
         }
+        if !matches!(load.then, Then::Search(_)) {
+            chooser::list_missing(self);
+        }
         true
     }
 }

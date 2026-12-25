@@ -15,6 +15,7 @@ use crate::sch::lib_symbol::{LibSymbol, SymbolLib};
 
 use super::footprint::{FootprintLibrary, directory_stamp};
 use super::index::{self, IndexEntry, Listing};
+use super::search::{SearchHit, hit};
 use super::symbol::SymbolLibrary;
 use super::tables::{LibraryRow, TableFiles, TableProblem, add_common_settings, merged_rows};
 use super::{FileStamp, LibraryError, LibraryKind, split_lib_id};
@@ -355,12 +356,26 @@ impl LibraryManager {
     }
 
     pub(crate) fn with_names<T>(&self, kind: LibraryKind, nickname: &str, read: impl FnOnce(&mut dyn Iterator<Item = &str>) -> T) -> Result<T, LibraryError> {
-        let listing = match (self.staged.get(nickname), kind) {
-            (Some(staged), LibraryKind::Symbol) => Listing::Symbols(staged.symbols.clone()),
-            (Some(staged), LibraryKind::Footprint) => Listing::Footprints(staged.footprints.clone()),
-            (None, _) => self.listing(kind, self.enabled_row(kind, nickname)?)?,
-        };
-        Ok(read(&mut listing.names()))
+        Ok(read(&mut self.current_listing(kind, nickname)?.names()))
+    }
+
+    fn current_listing(&self, kind: LibraryKind, nickname: &str) -> Result<Listing, LibraryError> {
+        match (self.staged.get(nickname), kind) {
+            (Some(staged), LibraryKind::Symbol) => Ok(Listing::Symbols(staged.symbols.clone())),
+            (Some(staged), LibraryKind::Footprint) => Ok(Listing::Footprints(staged.footprints.clone())),
+            (None, _) => self.listing(kind, self.enabled_row(kind, nickname)?),
+        }
+    }
+
+    pub fn library_hits(&self, kind: LibraryKind, nickname: &str) -> Result<Vec<SearchHit>, LibraryError> {
+        let listing = self.current_listing(kind, nickname)?;
+        Ok((0..listing.len()).map(|at| listing.entry(at)).map(|entry| hit(nickname, entry.name, entry.description, entry.keywords, if kind == LibraryKind::Symbol { entry.pins } else { entry.pads })).collect())
+    }
+
+    pub fn symbol_hit(&self, lib_id: &str, power: bool) -> Option<SearchHit> {
+        let (nickname, name) = split_lib_id(lib_id).ok()?;
+        let listing = self.current_listing(LibraryKind::Symbol, nickname).ok()?;
+        (0..listing.len()).map(|at| listing.entry(at)).find(|entry| entry.name == name).filter(|entry| entry.power == power).map(|entry| hit(nickname, entry.name, entry.description, entry.keywords, 0))
     }
 
     pub(super) fn listings(&self, kind: LibraryKind, rows: &[&LibraryRow]) -> Vec<Result<Listing, LibraryError>> {
