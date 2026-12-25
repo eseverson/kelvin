@@ -131,6 +131,7 @@ impl State {
         }
         self.xray_paint();
         self.crosstalk_refresh();
+        super::signals::follow(self);
         self.sync_marker_path();
         let symbol = &self.symbol_editor;
         super::symbol_editor::emphasize(&symbol.parts, &symbol.backgrounds, &mut self.canvases[SYMBOL].scene, &self.selected);

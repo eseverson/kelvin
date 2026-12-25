@@ -174,6 +174,8 @@ mod pcb_fanout;
 mod stitch_vias;
 mod impedance_targets;
 mod stackup_preset;
+mod signal_type;
+pub use signal_type::{SignalType, SIGNAL_TYPES};
 mod fab_apply;
 pub mod footprint_defaults;
 mod sch_power_flag;

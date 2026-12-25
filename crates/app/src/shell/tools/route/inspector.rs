@@ -36,6 +36,7 @@ pub fn inspector(s: &State) -> Option<El> {
     }
     rows.push(line("Corner", value(corner_label(super::corner_mode(s).as_deref().unwrap_or("mitered_45")).to_owned())));
     rows.push(line("Mode", value(s.tools.router_mode.label().to_owned())));
+    rows.push(crate::shell::signals::while_routing(s));
     if let Some(lines) = docked {
         rows.push(line("Length", value(lines.length.clone())));
         if let Some(ohms) = &lines.impedance {
