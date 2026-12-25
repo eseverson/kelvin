@@ -26,7 +26,7 @@ fn supported(s: &State, id: Kiid) -> bool {
 }
 
 fn ask(s: &State, anchor: Kiid, used: Option<&[String]>) -> Option<Similar> {
-    let mut args = json!({ "id": anchor.to_string() });
+    let mut args = json!({ "id": anchor.to_string(), "in": if s.ui.view == View::Schematic { "schematic" } else { "board" } });
     if let Some(used) = used {
         args["match"] = json!(used);
     }
@@ -37,7 +37,7 @@ fn ask(s: &State, anchor: Kiid, used: Option<&[String]>) -> Option<Similar> {
         anchor,
         used: conditions.iter().filter(|c| c["used"] == true).map(|c| text(&c["name"])).collect(),
         conditions: conditions.iter().map(|c| (text(&c["name"]), c["value"].clone())).collect(),
-        ids: answer["ids"].as_array()?.iter().filter_map(|id| id.as_str()?.parse().ok()).collect(),
+        ids: answer["ids"].as_array()?.iter().filter_map(|id| Kiid::parse(id.as_str()?)).collect(),
         elsewhere: answer["other_sheets"].as_array().map_or(0, Vec::len),
     })
 }
@@ -152,7 +152,7 @@ fn condition(s: &State, similar: &Similar, name: &str, value: &Value, c: &Colors
     let on = similar.used.iter().any(|used| used == name);
     let words = shown(s, similar, name, value);
     let chosen = name.to_owned();
-    row().key(format!("similar-{name}")).min_h(space::ROW_H).px(space::ROW_PAD).gap(step::S2).items_center()
+    row().key(format!("similar-{name}")).min_h(space::ROW_H).px(space::ROW_PAD).py(step::S1).gap(step::S2).items_center()
         .radius(radius::ROW).cursor(Cursor::Pointer).hover(c.hover).press(c.pressed).focusable(true)
         .role("switch").label(label(name)).checked(on)
         .child(col().min_w(0.0).shrink().grow(1.0)
@@ -183,7 +183,7 @@ pub(in crate::shell) fn section(s: &State) -> Option<El> {
 pub(in crate::shell) fn scene(s: &mut State, kind: &str) {
     s.set_view(if kind == "symbols" { View::Schematic } else { View::Board });
     let ids = |s: &State| match kind {
-        "symbols" => s.sheets.as_ref().map(|sheets| sheets.items.iter().filter_map(|item| match item {
+        "symbols" => s.sheets.as_ref().zip(s.engine.as_ref().and_then(|engine| engine.design().schematic.as_ref())).map(|(sheets, schematic)| sheets.screen(schematic).items.iter().filter_map(|item| match item {
             kelvin_engine::sch::screen::SchItem::Symbol(symbol) if !symbol.prefix.starts_with('#') => Some(symbol.uuid),
             _ => None,
         }).collect::<Vec<_>>()),

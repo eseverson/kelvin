@@ -31,6 +31,7 @@ pub(super) const SELECT_SIMILAR: QueryDef = QueryDef {
     args: &[
         ArgDef::new("id", ArgKind::Id, "A footprint, track, arc, via, pad, board text, symbol, schematic text, or label.").required(),
         ArgDef::new("match", ArgKind::Texts, "The conditions that must all hold. Omit for the usual ones: value and footprint, width and layer, size, or text_size."),
+        ArgDef::new("in", ArgKind::Text, "Where the item is, for a project whose footprint and symbol share an id. Omit for the board first.").values(&["board", "schematic"]),
     ],
     run: select_similar,
 };
@@ -139,7 +140,11 @@ fn select_similar(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
     let design = engine.design();
     let id = args.id("id");
     let mut found = None;
-    for doc in design.documents() {
+    let place = args.opt_text("in");
+    let mut documents = design.documents();
+    documents.sort_by_key(|doc| !matches!(doc, DocId::Board));
+    documents.retain(|doc| place.is_none_or(|place| matches!(doc, DocId::Board) == (place == "board")));
+    for doc in documents {
         let items = shapes(design, doc);
         if let Some(at) = items.iter().position(|(item, _)| *item == id) {
             found = Some((doc, items, at));
