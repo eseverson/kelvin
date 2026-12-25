@@ -126,9 +126,8 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
     let our_map: HashMap<&Key, &List> = our_items.iter().map(|(key, list)| (key, *list)).collect();
     let their_map: HashMap<&Key, &List> = their_items.iter().map(|(key, list)| (key, *list)).collect();
 
-    let mut report = |key: &Key, mine: Option<&List>, other: Option<&List>, fields: Vec<String>| {
+    let mut report = |id: String, mine: Option<&List>, other: Option<&List>, fields: Vec<String>| {
         let shown = mine.or(other).expect("a clash has a version");
-        let id = id_of(key);
         clashes.push(Clash {
             taken: take.of(&id),
             id,
@@ -139,6 +138,16 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
             theirs: version(sources.theirs, other),
         });
     };
+
+    if !same_atoms(&o, &t) && !same_atoms(&b, &t) {
+        let mut item = Item { side: take.of("name").unwrap_or(Side::Ours), fields: Vec::new() };
+        if same_atoms(&b, &o) || item.clash("name") {
+            take_atoms(&sources, &o, &t, &mut edits);
+        }
+        if !item.fields.is_empty() {
+            report("name".to_owned(), Some(&o), Some(&t), item.fields);
+        }
+    }
 
     let mut inserts: Vec<(Option<Key>, &List)> = Vec::new();
     for (key, mine) in &our_items {
@@ -151,14 +160,14 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
                 let mut item = Item { side, fields: Vec::new() };
                 node(&sources, mine, was, other, &mut item, &mut edits);
                 if !item.fields.is_empty() {
-                    report(key, Some(mine), Some(other), item.fields);
+                    report(id_of(key), Some(mine), Some(other), item.fields);
                 }
             }
             (Some(was), None) => {
                 if same(was, mine) {
                     edits.push(removal(sources.ours, mine));
                 } else {
-                    report(key, Some(mine), None, Vec::new());
+                    report(id_of(key), Some(mine), None, Vec::new());
                     if side == Side::Theirs {
                         edits.push(removal(sources.ours, mine));
                     }
@@ -166,7 +175,7 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
             }
             (None, Some(other)) => {
                 if !same(mine, other) {
-                    report(key, Some(mine), Some(other), vec!["content".to_owned()]);
+                    report(id_of(key), Some(mine), Some(other), vec!["content".to_owned()]);
                     if side == Side::Theirs {
                         edits.push((mine.span.clone(), sources.theirs[other.span.clone()].to_owned()));
                     }
@@ -184,7 +193,7 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
         match base_map.get(key) {
             None => inserts.push((previous.clone(), other)),
             Some(was) if !same(was, other) => {
-                report(key, None, Some(other), Vec::new());
+                report(id_of(key), None, Some(other), Vec::new());
                 if take.of(&id_of(key)) == Some(Side::Theirs) {
                     inserts.push((previous.clone(), other));
                 }
@@ -248,7 +257,8 @@ fn identity<'a>(list: &List<'a>) -> Cow<'a, str> {
         return outline.into();
     }
     match list.atom(0) {
-        Some(atom) if atom.quoted => atom.raw.into(),
+        Some(atom) if matches!(list.name(), "property" | "comment") => atom.raw.into(),
+        Some(atom) if atom.quoted && (list.children().next().is_some() || matches!(list.name(), "alternate" | "class")) => atom.raw.into(),
         _ => "".into(),
     }
 }
@@ -332,14 +342,14 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
         whole(sources, o, b, t, item, &field_name(o), edits);
         return;
     }
-    if !same_atoms(o, t) && (same_atoms(o, b) || atoms_clash && item.clash(&field_name(o))) {
-        for (mine, other) in atoms(o).into_iter().zip(atoms(t)) {
-            let span = |atom: &sexpr::Atom| atom.start..atom.start + atom.raw.len() + if atom.quoted { 2 } else { 0 };
-            edits.push((span(mine), sources.theirs[span(other)].to_owned()));
-        }
-    }
-
     let (base_items, our_items, their_items) = (keyed(b), keyed(o), keyed(t));
+    if shifted(&base_items, &our_items, &their_items) {
+        whole(sources, o, b, t, item, &field_name(o), edits);
+        return;
+    }
+    if !same_atoms(o, t) && (same_atoms(o, b) || atoms_clash && item.clash(&field_name(o))) {
+        take_atoms(sources, o, t, edits);
+    }
     let base_map: HashMap<&Key, &List> = base_items.iter().map(|(key, list)| (key, *list)).collect();
     let our_keys: HashSet<&Key> = our_items.iter().map(|(key, _)| key).collect();
     let their_map: HashMap<&Key, &List> = their_items.iter().map(|(key, list)| (key, *list)).collect();
@@ -382,6 +392,21 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
         }
     }
     insert(sources, o, &our_items, &inserts, edits);
+}
+
+fn take_atoms(sources: &Sources, o: &List, t: &List, edits: &mut Vec<Edit>) {
+    for (mine, other) in atoms(o).into_iter().zip(atoms(t)) {
+        edits.push((mine.span(), sources.theirs[other.span()].to_owned()));
+    }
+}
+
+fn shifted(base: &[(Key, &List)], ours: &[(Key, &List)], theirs: &[(Key, &List)]) -> bool {
+    let repeated: HashSet<(&str, &str)> = [base, ours, theirs].into_iter().flatten().filter(|(key, _)| key.occurrence > 0).map(|(key, _)| (key.name, key.identity.as_ref())).collect();
+    repeated.into_iter().any(|(name, identity)| {
+        let [was, mine, other] = [base, ours, theirs].map(|items| items.iter().filter(|(key, _)| key.name == name && key.identity == identity).map(|(_, list)| *list).collect::<Vec<_>>());
+        let equal = |a: &[&List], b: &[&List]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same(x, y));
+        (mine.len() != was.len() || other.len() != was.len()) && !equal(&mine, &was) && !equal(&other, &was) && !equal(&mine, &other)
+    })
 }
 
 fn field_name(list: &List) -> String {
