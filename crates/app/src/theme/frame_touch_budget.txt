@@ -285,7 +285,6 @@ vcs/compare/load.rs	wait	1
 vcs/compare/mod.rs	file	2
 vcs/mod.rs	file	1
 vcs/scenes.rs	file	12
-vcs/tests_dialogs.rs	file	5
 viewer3d/appearance.rs	settings	2
 viewer3d/export.rs	file	1
 viewer3d/mod.rs	wait	4
