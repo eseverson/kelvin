@@ -9,7 +9,7 @@ use kelvin_engine::action::{BoundAction, default_bindings};
 use kelvin_engine::project::user_settings_dir;
 use rune::{Chord, Key, KeyEvent, KeyPlatform, TextEdit};
 
-use super::{Keymap, Preset, kicad_chord, sets};
+use super::{Keymap, Preset, kicad_chord, lookup::shown_name, sets};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Line {
@@ -189,7 +189,7 @@ impl Editor {
             let mut first = true;
             for (j, hotkey) in section.hot_keys.iter().enumerate() {
                 let action = self.store.actions[hotkey.actions[0]].action;
-                let label = self.translations.gettext(action.get_friendly_name());
+                let label = self.translations.gettext(shown_name(action));
                 let in_set = self.set_labels((i, j)).is_some_and(|keys| !filter.is_empty() && keys.iter().any(|key| key.to_uppercase().contains(&filter.to_uppercase())));
                 if (!modified || self.modified((i, j))) && (filter_matches(filter, label, hotkey.edit_keycode) || in_set) {
                     if first {
@@ -232,7 +232,7 @@ impl Editor {
         let hotkey = &self.store.get_sections()[i].hot_keys[j];
         let bound = &self.store.actions[hotkey.actions[0]];
         let action = bound.action;
-        let mut label = self.translations.gettext(action.get_friendly_name()).to_owned();
+        let mut label = self.translations.gettext(shown_name(action)).to_owned();
         if label.is_empty() {
             label = action.name.to_owned();
         }
@@ -286,7 +286,7 @@ impl Editor {
             let message = format!(
                 "'{}' is already assigned to '{}' in section '{}'. Both bindings are kept, but only one runs per key press. Continue?",
                 caps_of(key, KeyPlatform::current()),
-                action.get_friendly_name(),
+                self.translations.gettext(shown_name(action)),
                 get_section_name(action)
             );
             self.conflict = Some(Conflict { at, alternate, key, message });

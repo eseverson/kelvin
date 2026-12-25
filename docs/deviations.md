@@ -1525,6 +1525,15 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Outputs: no file format, number or order differs. `kelvin.json` gains `{"whats_new": {"seen": "<version>"}}`.
 - Decided: owner, 2026-12-19 (the lane's brief).
 
+### Help names Kelvin in the About entry, in every language
+
+- Reason class: cannot exist outside KiCad's own program (the entry opens Kelvin's About dialog)
+- KiCad source: `common/tool/actions.cpp`, `ACTIONS::about`; the `kicad.mo` catalogs.
+- KiCad does: the entry reads "About KiCad", translated by the catalog of the language.
+- Kelvin does: the entry, its Search command and its row in the Hotkeys list read "About Kelvin" (action id `common.SuiteControl.about` unchanged). KiCad's catalogs do not have that message, so `Translations::set_language` adds Kelvin's own translation of it (`crates/engine/src/i18n/kelvin_messages.rs`) to the catalog that it loads.
+- Outputs: no file format, number or order differs.
+- Decided: orchestrator, 2026-12-25 (review of pull request 132).
+
 ### Report Bug becomes Report a problem, with local facts, an agent draft and a filing through gh
 
 - Lane: 021-bugreport

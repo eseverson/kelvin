@@ -1463,8 +1463,8 @@ pub fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
 }
 
 pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
-    let compared = s.compare_tick(now, tx);
-    poll_shell(s, now, tx) || compared
+    let polled = s.compare_tick(now, tx) | poll_shell(s, now, tx);
+    native_menu::offer_history(s); polled
 }
 
 pub(crate) fn scroll_settings(s: &State) -> kelvin_app::canvas::Scroll {
