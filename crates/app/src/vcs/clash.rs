@@ -205,7 +205,7 @@ pub fn header(s: &State, mode: Mode, k: &Kit, lead: f32) -> El {
         .child(pill(c).px(4.0).child(Button::new("Cancel").variant(ButtonVariant::Ghost).help("Leave your files as they are (Escape)").on_press(|s: &mut State| s.clash_cancel()).build(k).key("clash-cancel")))
 }
 
-pub fn card(s: &State, compare: &Compare, clashes: &Clashes, k: &Kit, width: f32) -> El {
+pub fn card(s: &State, clashes: &Clashes, k: &Kit, width: f32) -> El {
     let c = &s.theme.c;
     let wide = panel_width(width);
     let now = &clashes.list[clashes.at];

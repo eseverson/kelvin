@@ -698,7 +698,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> Option<El> {
         .child(stage(s, compare, size))
         .children(focus_frame(s, compare))
         .children(compare.loaded.is_some().then(|| pins_on_canvas(s, compare)).into_iter().flatten())
-        .children(compare.clash.as_deref().map(|clashes| super::super::clash::card(s, compare, clashes, &k, size[0])))
+        .children(compare.clash.as_deref().map(|clashes| super::super::clash::card(s, clashes, &k, size[0])))
         .children(compare.clash.is_none().then(|| panel(s, compare, &k, height, size[0])))
         .child(el().key("compare-drag").pin(Some(0.0), Some(0.0), Some(0.0), None).h(crate::shell::frame::BAR_H).window_drag())
         .child(match compare.clash {
