@@ -79,7 +79,6 @@ fn an_erc_report_and_the_netlist_name_what_the_schematic_hides() {
     let file = dir.join("s.kicad_sch");
     let source = r#"(kicad_sch (version 20261130) (generator "eeschema") (generator_version "11.0") (uuid "55555555-5555-5555-5555-555555555555") (paper "A4")
 (lib_symbols (symbol "d:P" (pin_maps (pin_map "m")) (symbol "P_1_1")))
-(ellipse (center 10 10) (radius_x 2) (radius_y 1) (rotation_angle 0) (stroke (width 0) (type default)) (fill (type none)) (uuid "66666666-6666-6666-6666-666666666666"))
 (sheet_instances (path "/" (page "1")))
 )
 "#;

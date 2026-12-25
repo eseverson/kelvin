@@ -194,15 +194,24 @@ impl SchReader {
             "arc" => ShapeKind::Arc,
             "circle" => ShapeKind::Circle,
             "rectangle" => ShapeKind::Rectangle,
+            "ellipse" => ShapeKind::Ellipse,
+            "ellipse_arc" => ShapeKind::EllipseArc,
             _ => ShapeKind::Bezier,
         };
         let mut shape = Shape::new(kind, Kiid::random());
         let mut stroke = default_stroke();
         let (mut start, mut mid, mut end, mut center) = (V2::ZERO, V2::ZERO, V2::ZERO, V2::ZERO);
         let mut radius = 0;
+        shape.ellipse.end = 360.0;
         for child in child_lists(list) {
             let child = child?;
             match (kind, child.name()) {
+                (ShapeKind::Ellipse | ShapeKind::EllipseArc, "center") => shape.ellipse.center = xy_arg(child, 0)?,
+                (ShapeKind::Ellipse | ShapeKind::EllipseArc, "major_radius") => shape.ellipse.major = iu_arg(child, 0)?,
+                (ShapeKind::Ellipse | ShapeKind::EllipseArc, "minor_radius") => shape.ellipse.minor = iu_arg(child, 0)?,
+                (ShapeKind::Ellipse | ShapeKind::EllipseArc, "rotation_angle") => shape.ellipse.rotation = f64_arg(child, 0)?,
+                (ShapeKind::EllipseArc, "start_angle") => shape.ellipse.start = f64_arg(child, 0)?,
+                (ShapeKind::EllipseArc, "end_angle") => shape.ellipse.end = f64_arg(child, 0)?,
                 (ShapeKind::Arc, "start") => start = xy_arg(child, 0)?,
                 (ShapeKind::Arc, "mid") => mid = xy_arg(child, 0)?,
                 (ShapeKind::Arc, "end") => end = xy_arg(child, 0)?,
@@ -245,6 +254,7 @@ impl SchReader {
                 shape.start = center;
                 shape.end = V2::new(center.x + radius, center.y);
             }
+            ShapeKind::Ellipse | ShapeKind::EllipseArc => shape.update_ellipse_ends(),
             _ => {}
         }
         Ok(shape)

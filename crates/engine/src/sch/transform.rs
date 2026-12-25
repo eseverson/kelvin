@@ -466,6 +466,10 @@ pub fn shape_move(shape: &mut Shape, delta: V2) {
             shape.bezier_c1 += delta;
             shape.bezier_c2 += delta;
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            shape.ellipse.center += delta;
+            shape.update_ellipse_ends();
+        }
     }
 }
 
@@ -495,6 +499,11 @@ pub fn shape_rotate(shape: &mut Shape, centre: V2, ccw: bool) {
             turn(&mut shape.bezier_c1);
             turn(&mut shape.bezier_c2);
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            turn(&mut shape.ellipse.center);
+            shape.ellipse.rotation -= angle.as_degrees();
+            shape.update_ellipse_ends();
+        }
     }
 }
 
@@ -517,6 +526,12 @@ pub fn shape_mirror(shape: &mut Shape, centre: i32, direction: FlipDirection) {
             flip(&mut shape.end);
             flip(&mut shape.bezier_c1);
             flip(&mut shape.bezier_c2);
+        }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            let left_right = direction == FlipDirection::LeftRight;
+            let mirrored = if left_right { V2::new(centre, 0) } else { V2::new(0, centre) };
+            shape.ellipse.mirror(mirrored, left_right);
+            shape.update_ellipse_ends();
         }
     }
 }

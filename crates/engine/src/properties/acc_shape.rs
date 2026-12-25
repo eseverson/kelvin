@@ -45,6 +45,8 @@ impl Kind {
             ShapeKind::Circle => Kind::Circle,
             ShapeKind::Poly => Kind::Poly,
             ShapeKind::Bezier => Kind::Bezier,
+            ShapeKind::Ellipse => Kind::Ellipse,
+            ShapeKind::EllipseArc => Kind::EllipseArc,
         }
     }
 

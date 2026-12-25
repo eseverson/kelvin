@@ -166,6 +166,7 @@ pub fn shape_bbox(shape: &Shape, max_error: i32) -> Box2I {
                 bbox.merge_point(p);
             }
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => bbox = shape.ellipse.bounding_box(shape.kind == ShapeKind::EllipseArc),
     }
     let half = shape.stroke.width.max(0) / 2;
     bbox.inflate(half, half);

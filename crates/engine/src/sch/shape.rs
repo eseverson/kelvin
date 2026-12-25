@@ -4,6 +4,7 @@ use std::cmp::Ordering;
 use std::f64::consts::FRAC_1_SQRT_2;
 
 use crate::geom::eda_angle::EdaAngle;
+use crate::geom::ellipse_shape::EllipseShape;
 use crate::geom::{trigo, V2, V2D};
 use crate::kiid::Kiid;
 
@@ -17,6 +18,8 @@ pub enum ShapeKind {
     Circle,
     Poly,
     Bezier,
+    Ellipse,
+    EllipseArc,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +47,7 @@ pub struct Shape {
     pub private: bool,
     pub unit: i32,
     pub body_style: i32,
+    pub ellipse: EllipseShape,
 }
 
 impl Shape {
@@ -64,14 +68,31 @@ impl Shape {
             private: false,
             unit: 0,
             body_style: 0,
+            ellipse: EllipseShape::default(),
         }
     }
 
     pub fn position(&self) -> V2 {
         match self.kind {
-            ShapeKind::Arc => self.arc_center,
+            ShapeKind::Arc | ShapeKind::EllipseArc => self.arc_center,
             ShapeKind::Poly => self.points.first().copied().unwrap_or(V2::ZERO),
             _ => self.start,
+        }
+    }
+
+    pub fn is_ellipse(&self) -> bool {
+        matches!(self.kind, ShapeKind::Ellipse | ShapeKind::EllipseArc)
+    }
+
+    pub fn update_ellipse_ends(&mut self) {
+        let ellipse = self.ellipse;
+        match self.kind {
+            ShapeKind::Ellipse => (self.start, self.end) = (ellipse.center, ellipse.major_end()),
+            ShapeKind::EllipseArc => {
+                self.arc_center = ellipse.center;
+                (self.start, self.end) = (ellipse.point_at(ellipse.start), ellipse.point_at(ellipse.end));
+            }
+            _ => {}
         }
     }
 
@@ -154,6 +175,12 @@ impl Shape {
                 ShapeKind::Bezier => test_pt(self.bezier_c1, other.bezier_c1).or_else(|| test_pt(self.bezier_c2, other.bezier_c2)),
                 ShapeKind::Poly => test(self.points.len() as i64, other.points.len() as i64),
                 ShapeKind::Circle => None,
+                ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+                    let (a, b) = (self.ellipse, other.ellipse);
+                    test_e(a.major, b.major)
+                        .or_else(|| test_e(a.minor, b.minor))
+                        .or_else(|| [(a.rotation, b.rotation), (a.start, b.start), (a.end, b.end)].into_iter().find_map(|(a, b)| test((a * 10.0).round() as i64, (b * 10.0).round() as i64)))
+                }
             })
             .or_else(|| {
                 let count = if self.kind == ShapeKind::Poly { self.points.len() } else { 0 };

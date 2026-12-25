@@ -42,6 +42,14 @@ fn bezier_points(shape: &Shape, max_error: i32) -> Vec<V2> {
     font::bezier::cubic_points([shape.start, shape.bezier_c1, shape.bezier_c2, shape.end], max_error)
 }
 
+fn ellipse_points(shape: &Shape) -> Vec<V2> {
+    let mut points = shape.ellipse.polyline(shape.kind == ShapeKind::EllipseArc, SCH_MAX_ERROR);
+    if shape.kind == ShapeKind::Ellipse {
+        points.extend(points.first().copied());
+    }
+    points
+}
+
 fn rect_corners(shape: &Shape) -> [V2; 4] {
     [shape.start, V2::new(shape.end.x, shape.start.y), shape.end, V2::new(shape.start.x, shape.end.y)]
 }
@@ -87,6 +95,7 @@ pub fn shape_bounding_box(shape: &Shape) -> Box2I {
                 bbox.merge_point(p);
             }
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => bbox = shape.ellipse.bounding_box(shape.kind == ShapeKind::EllipseArc),
     }
     bbox.inflate_by(shape.stroke.width.max(0) / 2);
     bbox.normalize();
@@ -118,6 +127,11 @@ pub fn rotate_shape_ccw(shape: &mut Shape, center: V2) {
             rotate(&mut shape.bezier_c1);
             rotate(&mut shape.bezier_c2);
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            rotate(&mut shape.ellipse.center);
+            shape.ellipse.rotation -= 90.0;
+            shape.update_ellipse_ends();
+        }
     }
 }
 
@@ -147,6 +161,10 @@ pub fn mirror_shape(shape: &mut Shape, left_right: bool) {
             mirror(&mut shape.bezier_c1);
             mirror(&mut shape.bezier_c2);
         }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            shape.ellipse.mirror(V2::ZERO, left_right);
+            shape.update_ellipse_ends();
+        }
     }
 }
 
@@ -173,6 +191,10 @@ pub fn move_shape(shape: &mut Shape, offset: V2) {
             shape.end = shape.end + offset;
             shape.bezier_c1 = shape.bezier_c1 + offset;
             shape.bezier_c2 = shape.bezier_c2 + offset;
+        }
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            shape.ellipse.center = shape.ellipse.center + offset;
+            shape.update_ellipse_ends();
         }
     }
 }
@@ -214,6 +236,8 @@ pub fn draw_shape_geometry(gal: &mut Gal, shape: &Shape) {
             }
         }
         ShapeKind::Bezier => gal.draw_curve(V2D::from(shape.start), V2D::from(shape.bezier_c1), V2D::from(shape.bezier_c2), V2D::from(shape.end), 0.0),
+        ShapeKind::Ellipse => gal.draw_polygon(&ellipse_points(shape).into_iter().map(V2D::from).collect::<Vec<_>>()),
+        ShapeKind::EllipseArc => gal.draw_polyline(&ellipse_points(shape).into_iter().map(V2D::from).collect::<Vec<_>>()),
     }
 }
 
@@ -230,7 +254,10 @@ pub fn hatch_lines(shape: &Shape, effective_width: i32) -> Vec<(V2, V2)> {
     }
     let mut buffer = ShapePolySet::new();
     match shape.kind {
-        ShapeKind::Arc | ShapeKind::Bezier => return Vec::new(),
+        ShapeKind::Arc | ShapeKind::Bezier | ShapeKind::EllipseArc => return Vec::new(),
+        ShapeKind::Ellipse => {
+            buffer.add_outline(&ShapeLineChain::from_points(&shape.ellipse.polyline(false, SCH_MAX_ERROR), true));
+        }
         ShapeKind::Rectangle => {
             let rect = ShapeRect::from_pos_size(shape.start, shape.end.x - shape.start.x, shape.end.y - shape.start.y);
             RoundRect::new(rect, shape.corner_radius, false).transform_to_polygon(&mut buffer, SCH_MAX_ERROR);
@@ -270,6 +297,7 @@ pub fn stroking_shapes(shape: &Shape) -> Vec<StrokeShape> {
         }
         ShapeKind::Poly => shape.points.array_windows().map(|&[a, b]| StrokeShape::Segment(a, b)).collect(),
         ShapeKind::Bezier => vec![StrokeShape::Chain(bezier_points(shape, SCH_MAX_ERROR))],
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => vec![StrokeShape::Chain(ellipse_points(shape))],
     }
 }
 

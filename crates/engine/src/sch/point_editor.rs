@@ -410,6 +410,8 @@ fn to_eda(shape: &Shape) -> EdaShape {
         ShapeKind::Circle => ShapeType::Circle,
         ShapeKind::Poly => ShapeType::Poly,
         ShapeKind::Bezier => ShapeType::Bezier,
+        ShapeKind::Ellipse => ShapeType::Ellipse,
+        ShapeKind::EllipseArc => ShapeType::EllipseArc,
     };
     let mut eda = EdaShape::new(kind);
     eda.start = shape.start;
@@ -418,6 +420,7 @@ fn to_eda(shape: &Shape) -> EdaShape {
     eda.bezier_c1 = shape.bezier_c1;
     eda.bezier_c2 = shape.bezier_c2;
     eda.corner_radius = shape.corner_radius;
+    eda.ellipse = shape.ellipse;
     if let Some(cache) = shape.arc_mid {
         eda.arc_mid_data = ArcMidData { start: cache.start, end: cache.end, center: cache.center, mid: cache.mid };
     }
@@ -430,6 +433,7 @@ fn from_eda(shape: &mut Shape, eda: &EdaShape) {
     shape.arc_center = eda.arc_center;
     shape.bezier_c1 = eda.bezier_c1;
     shape.bezier_c2 = eda.bezier_c2;
+    shape.ellipse = eda.ellipse;
     let data = eda.arc_mid_data;
     shape.arc_mid = (data != ArcMidData::default()).then_some(ArcMidCache { start: data.start, end: data.end, center: data.center, mid: data.mid });
 }
