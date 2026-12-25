@@ -7,6 +7,8 @@ use crate::pcb::drc::provider::RunOptions;
 use crate::pcb::layer::{B_CU, F_CU};
 use crate::sch::erc::describe::Units;
 
+use crate::pcb::zone::{ThievingPattern, ZoneFillMode};
+
 use super::{Output, refusal};
 
 const TABLE: &str = "22222222-2222-2222-2222-222222222222";
@@ -341,4 +343,32 @@ fn a_scaled_footprint_shows_scaled_and_saves_an_edit_back_in_its_own_units() {
     assert!(flat.contains("(scale 2 0.5)"), "{flat}");
     assert!(flat.contains("(at 1 4 90) (size 2 0.8)"), "{flat}");
     assert!(flat.contains("(fp_circle (center 0 0) (end 1 0)"), "{flat}");
+}
+
+#[test]
+fn a_thieving_zone_keeps_its_fill_until_the_edit_names_another() {
+    let dir = folder("thieving");
+    let file = dir.join("b.kicad_pcb");
+    let source = r#"(kicad_pcb (version 20261031) (generator "pcbnew") (generator_version "11.0")
+(general (thickness 1.6)) (paper "A4")
+(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+(setup (pad_to_mask_clearance 0))
+(zone (layer "F.Cu") (uuid "11111111-1111-1111-1111-111111111111") (hatch edge 0.5) (connect_pads no (clearance 0.5)) (min_thickness 0.25)
+(fill (mode thieving) (thieving (type dots) (size 0.5) (gap 1) (width 0.3) (stagger no) (orientation 0)))
+(polygon (pts (xy 0 0) (xy 10 0) (xy 10 10))))
+)
+"#;
+    std::fs::write(&file, source).expect("the board is written");
+    let mut engine = Engine::open(&file).expect("the board opens");
+    let edit = |engine: &mut Engine, mut args: serde_json::Value| {
+        args["selection"] = serde_json::json!(["11111111-1111-1111-1111-111111111111"]);
+        engine.apply_batch(&[Call { command: "board.edit_zone".to_owned(), args }]).expect("the zone is edited");
+        let zone = engine.design().pcb().zones[0].clone();
+        (zone.fill_mode, zone.thieving.pattern)
+    };
+    let kept = edit(&mut engine, serde_json::json!({ "thieving_pattern": "squares" }));
+    let solid = edit(&mut engine, serde_json::json!({ "fill_mode": "solid" }));
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(kept, (ZoneFillMode::CopperThieving, ThievingPattern::Squares));
+    assert_eq!(solid.0, ZoneFillMode::Polygons);
 }

@@ -199,6 +199,13 @@ impl Zone {
         ui.unwrap_or_else(|| self.layers.first())
     }
 
+    pub(crate) fn make_thieving(&mut self) {
+        self.fill_mode = ZoneFillMode::CopperThieving;
+        self.net = 0;
+        self.pad_connection = ZoneConnection::None;
+        self.set_layer_set(Lset::of(&[self.first_layer()]));
+    }
+
     pub fn set_layer_set(&mut self, layers: Lset) {
         if !layers.any() {
             return;
