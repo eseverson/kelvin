@@ -573,6 +573,7 @@ pub static QUERIES: &[QueryDef] = &[
     },
     super::pcb_select::SELECT_BOX,
     super::pcb_filter_selection::FILTER_SELECTION,
+    super::similar::SELECT_SIMILAR,
     super::pcb_select::SELECT_LASSO,
     super::pcb_select_point::SELECT_POINT,
     super::pcb_corner::EDIT_POINTS,

@@ -430,7 +430,7 @@ fn on_cancel(s: &mut State) {
             autoroute_panel::close(s);
         }
         None if s.tools.autoroute_card.is_some() => autoroute_card::close(s),
-        None if !s.selected.is_empty() => s.set_selection(Default::default()),
+        None if s.close_similar() => {}, None if !s.selected.is_empty() => s.set_selection(Default::default()),
         None if in_group => s.leave_group(false),
         None if lens_on => s.clear_lens(), None if xray_on => s.close_xray(),
         None if clears_net_highlight && s.sheets.as_ref().is_some_and(|x| !x.highlighted.is_empty()) => super::sch_highlight::clear(s),

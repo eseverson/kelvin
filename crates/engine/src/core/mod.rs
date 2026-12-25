@@ -68,6 +68,7 @@ mod pcb_pad_properties;
 mod pcb_property;
 pub use pcb_property::layer_by_name;
 mod pcb_filter_selection;
+mod similar;
 mod board_required;
 mod schematic_only;
 mod pcb_select;

@@ -227,6 +227,7 @@ impl State {
             Action::SelectOnSchematic => self.set_view(View::Schematic),
             Action::SelectOnPcb => self.set_view(View::Board),
             Action::SelectSameSheet => tools::select_same_sheet(self),
+            Action::FindSimilar => self.find_similar(),
             Action::DeselectNet => tools::deselect_net(self),
             Action::SelectUnconnected => tools::select_unconnected(self),
             Action::GrabUnconnected => tools::grab_unconnected(self),
