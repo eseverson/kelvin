@@ -69,12 +69,14 @@ pub enum DrcCode {
     TrackOnPostMachinedLayer,
     TrackNotCenteredOnVia,
     SchematicFieldsParity,
+    LineWidth,
+    CopperOutsideBoard,
 }
 
 use DrcCode::*;
 
 impl DrcCode {
-    pub const ALL: [DrcCode; 67] = [
+    pub const ALL: [DrcCode; 69] = [
         UnconnectedItems,
         ShortingItems,
         AllowedItems,
@@ -142,6 +144,8 @@ impl DrcCode {
         TrackOnPostMachinedLayer,
         TrackNotCenteredOnVia,
         SchematicFieldsParity,
+        LineWidth,
+        CopperOutsideBoard,
     ];
 
     pub const WITH_SEVERITIES: [DrcCode; 62] = [
@@ -278,6 +282,8 @@ impl DrcCode {
             SilkClearance => ("Silkscreen clearance", "silk_overlap"),
             TextHeight => ("Text height out of range", "text_height"),
             TextThickness => ("Text thickness out of range", "text_thickness"),
+            LineWidth => ("Line width out of range", "line_width"),
+            CopperOutsideBoard => ("Copper outside board outline", "copper_outside_board"),
             LengthOutOfRange => ("Track length out of range", "length_out_of_range"),
             SkewOutOfRange => ("Skew between tracks out of range", "skew_out_of_range"),
             ViaCountOutOfRange => ("Too many or too few vias on a connection", "too_many_vias"),
