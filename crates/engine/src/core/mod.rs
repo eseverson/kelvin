@@ -664,7 +664,7 @@ pub struct Engine {
     board_items: std::sync::Arc<revision_cache::RevisionCache<BoardItems>>,
     board_lineage: lookup_carry::Lineage,
     edits: edit_log::EditLog,
-    board_children: Arc<revision_cache::RevisionCache<rustc_hash::FxHashMap<Kiid, u32>>>,
+    board_children: Arc<revision_cache::RevisionCache<design::BoardChildren>>,
     sch_connections: Arc<revision_cache::RevisionCache<sch_net_navigator::SchConnections>>,
     app_host: Option<fn(&str) -> bool>,
     app_requests: Vec<AppRequest>,

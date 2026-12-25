@@ -240,9 +240,7 @@ fn cleanup_graphics(commit: &mut Commit, args: &Args) -> Result<(), CommandError
                 }
             })?;
         }
-        for id in &cleaned.removed {
-            commit.remove(DocId::Board, *id)?;
-        }
+        commit.remove_many(DocId::Board, &cleaned.removed)?;
         for shape in cleaned.added {
             commit.add(DocId::Board, Item::Board(BoardItem::Drawing(Drawing::Shape(shape))))?;
         }
