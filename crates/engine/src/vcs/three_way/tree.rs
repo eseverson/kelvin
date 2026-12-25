@@ -222,7 +222,7 @@ fn name_of(list: &List) -> String {
             .and_then(|child| child.atom(1))
             .map(|value| value.text().into_owned())
     };
-    if let Some(reference) = property("Reference") {
+    if let Some(reference) = property("Reference").filter(|reference| reference != "REF**") {
         return reference;
     }
     let word = match list.name() {
