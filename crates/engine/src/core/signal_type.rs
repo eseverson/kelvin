@@ -212,7 +212,7 @@ fn widths(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
 }
 
 pub fn signal_widths(board: &Board, file: Option<&ProjectFile>, args: &Value) -> Result<Value, CommandError> {
-    solve(board, file.ok_or_else(no_project)?, &Args::parse(SIGNAL_WIDTHS.args, args)?)
+    solve(board, file.ok_or_else(no_project)?, &Args::parse(WIDTHS.args, args)?)
 }
 
 fn solve(board: &Board, file: &ProjectFile, args: &Args) -> Result<Value, CommandError> {
