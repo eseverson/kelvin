@@ -375,16 +375,17 @@ impl<'a> Commit<'a> {
         if !self.design.find(id).is_empty() {
             return Err(CommandError::DuplicateItem(id));
         }
-        if let Item::Board(board_item) = &item {
-            let kicad11 = || match doc {
-                DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
-                _ => self.design.pcb().kicad11.is_some(),
-            };
-            if let Some(message) = crate::kicad11::refuse_in_kicad10(board_item, kicad11) {
-                return Err(CommandError::Refused(message.to_string()));
-            }
-        }
+        self.refuse_newer_format(doc, &item)?;
         self.append(doc, item)
+    }
+
+    fn refuse_newer_format(&self, doc: DocId, item: &Item) -> Result<(), CommandError> {
+        let Item::Board(board_item) = item else { return Ok(()) };
+        let kicad11 = || match doc {
+            DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
+            _ => self.design.pcb().kicad11.is_some(),
+        };
+        crate::kicad11::refuse_in_kicad10(board_item, kicad11).map_or(Ok(()), |message| Err(CommandError::Refused(message.to_owned())))
     }
 
     pub(super) fn append(&mut self, doc: DocId, item: Item) -> Result<(), CommandError> {
@@ -477,6 +478,7 @@ impl<'a> Commit<'a> {
         if item.uuid() != id || (item.kind() != kind && !both_shapes) {
             return Err(CommandError::Refused(format!("The change does not match the item {kind} {id}.")));
         }
+        self.refuse_newer_format(doc, &item)?;
         let new_ids = item.ids();
         if new_ids != old_ids {
             let taken = self.design.reader_ids(doc);
