@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -23,7 +23,9 @@ use super::pcb_item::{BoardItem, BoardRef};
 use crate::pcb::item::Drawing;
 use super::{CommandError, Diff, ItemChange};
 
+mod bulk;
 mod teardrops;
+pub(super) use bulk::Latest;
 pub(super) use teardrops::TeardropBase;
 
 #[derive(Debug)]
@@ -149,6 +151,7 @@ pub struct Commit<'a> {
     project: Option<&'a Project>,
     edited: Option<ProjectFile>,
     pickers: Vec<Picker>,
+    latest: Latest,
     outputs: Vec<serde_json::Value>,
     files: Vec<FileOp>,
     typed: Option<super::typed_items::Typed>,
@@ -180,7 +183,7 @@ pub(super) struct Finished {
 impl<'a> Commit<'a> {
     pub(super) fn new(design: &'a mut Design, project: Option<&'a Project>) -> Commit<'a> {
         let skip_teardrops = design.keep_nets_on_commit;
-        Commit { design, project, edited: None, pickers: Vec::new(), outputs: Vec::new(), files: Vec::new(), typed: None, teardrop_base: None, skip_teardrops, teardrop_settings_changed: false, records_changes_only: false, autoplace_hooks: Default::default(), current_track_width: None, free_pads: false, pending_fill: None, pending_autoroute: None, route_stamp: None, resume_at: None, route_resumes: Default::default(), route_tool: None, run_job: Arc::new(Job::default()), interrupt: None, current_call: 0 }
+        Commit { design, project, edited: None, pickers: Vec::new(), latest: Default::default(), outputs: Vec::new(), files: Vec::new(), typed: None, teardrop_base: None, skip_teardrops, teardrop_settings_changed: false, records_changes_only: false, autoplace_hooks: Default::default(), current_track_width: None, free_pads: false, pending_fill: None, pending_autoroute: None, route_stamp: None, resume_at: None, route_resumes: Default::default(), route_tool: None, run_job: Arc::new(Job::default()), interrupt: None, current_call: 0 }
     }
 
     pub(super) fn with_autoplace_hooks(mut self, hooks: super::ar_autoplacer::AutoplaceHooks) -> Commit<'a> {
@@ -345,13 +348,14 @@ impl<'a> Commit<'a> {
 
     pub fn expand_groups(&self, ids: &[Kiid]) -> Result<Vec<(DocId, Kiid)>, CommandError> {
         let mut out: Vec<(DocId, Kiid)> = Vec::new();
+        let mut seen = HashSet::new();
         let mut pending: Vec<(Option<DocId>, Kiid)> = ids.iter().rev().map(|&id| (None, id)).collect();
         while let Some((doc, id)) = pending.pop() {
             let doc = match doc {
                 Some(doc) => doc,
                 None => self.find(id)?,
             };
-            if out.contains(&(doc, id)) {
+            if !seen.insert((doc, id)) {
                 continue;
             }
             out.push((doc, id));
@@ -393,15 +397,18 @@ impl<'a> Commit<'a> {
         Ok(())
     }
 
+    fn leave_group(&mut self, doc: DocId, id: Kiid) -> Result<(), CommandError> {
+        let Some(group) = self.design.parent_group(doc, id) else { return Ok(()) };
+        self.modify(doc, group, |item| {
+            if let Some(members) = item.members_mut() {
+                members.retain(|member| *member != id);
+            }
+        })
+    }
+
     pub fn remove(&mut self, doc: DocId, id: Kiid) -> Result<(), CommandError> {
         self.watch_board(doc);
-        if let Some(group) = self.design.parent_group(doc, id) {
-            self.modify(doc, group, |item| {
-                if let Some(members) = item.members_mut() {
-                    members.retain(|member| *member != id);
-                }
-            })?;
-        }
+        self.leave_group(doc, id)?;
         let slot = self.design.locate(doc, id).ok_or(CommandError::UnknownItem(id))?;
         self.remove_slot(doc, slot)
     }
@@ -483,7 +490,7 @@ impl<'a> Commit<'a> {
         }
         let old = self.design.swap(doc, slot, Held::Item(item));
         self.design.update_pins(doc, slot.index);
-        let captured = self.pickers.iter().rev().find(|picker| picker.target() == Some((doc, id)));
+        let captured = self.latest.picker(&self.pickers, doc, id);
         if !matches!(captured, Some(Picker::New { .. } | Picker::Changed { .. })) {
             self.pickers.push(Picker::Changed { doc, slot, item: old });
         }
@@ -807,7 +814,19 @@ fn lib_name(item: &Item) -> Option<String> {
 }
 
 pub(super) fn put_data_in_previous_state(design: &mut Design, mut project: Option<&mut ProjectFile>, pickers: Vec<Picker>) -> Vec<Picker> {
-    let inverted: Vec<Picker> = pickers.into_iter().rev().map(|picker| picker.invert(design, project.as_deref_mut())).collect();
+    let mut inverted = Vec::with_capacity(pickers.len());
+    let mut left = pickers.into_iter().rev().peekable();
+    while let Some(picker) = left.next() {
+        let mut run = vec![picker];
+        while let Some(next) = left.next_if(|next| run[0].is_undone_with(next)) {
+            run.push(next);
+        }
+        if run.len() < bulk::MANY {
+            inverted.extend(run.into_iter().map(|picker| picker.invert(design, project.as_deref_mut())));
+        } else {
+            inverted.extend(bulk::invert(design, run));
+        }
+    }
     if inverted.iter().any(|picker| picker.kind() == Some("sheet")) {
         design.relink_sheets();
     }

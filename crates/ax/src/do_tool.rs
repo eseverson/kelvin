@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 use kelvin_engine::ax::toon;
 use serde_json::{Map, Value, json};
@@ -206,17 +207,41 @@ impl<'a> Spot<'a> {
     fn renamed(&self, other: &Spot) -> bool {
         self.ids.is_empty() && other.ids.is_empty() && self.at.is_some() && self.at == other.at && self.detail == other.detail
     }
+
+    fn place(&self) -> Option<(u64, u64)> {
+        self.at.map(|(x, y)| ((x + 0.0).to_bits(), (y + 0.0).to_bits()))
+    }
 }
+
+type Same = (fn(&Spot, &Spot) -> bool, fn(&Spot) -> u64);
+
+fn hashed(value: impl Hash) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    value.hash(&mut hasher);
+    hasher.finish()
+}
+
+const SAMENESS: [Same; 4] = [
+    (|old, new| old.same_items(new), |spot| hashed(&spot.ids)),
+    (|old, new| old.same_names_here(new), |spot| hashed(&spot.names)),
+    (|old, new| old.renamed(new), |spot| hashed((spot.place(), spot.detail))),
+    (|old, new| old.same_open_net(new), |spot| hashed(spot.open_net)),
+];
 
 fn unmatched<'a>(before: &[Value], after: &'a [Value]) -> (Vec<&'a Value>, usize) {
     let old: Vec<Spot> = before.iter().map(Spot::of).collect();
     let mut taken = vec![false; old.len()];
     let mut open: Vec<(&Value, Spot)> = after.iter().map(|value| (value, Spot::of(value))).collect();
-    for same in [Spot::same_items, Spot::same_names_here, Spot::renamed, Spot::same_open_net] {
+    for (same, key) in SAMENESS {
+        let mut alike: HashMap<u64, Vec<usize>> = HashMap::new();
+        for at in (0..old.len()).filter(|&at| !taken[at]) {
+            alike.entry(key(&old[at])).or_default().push(at);
+        }
         open.retain(|(_, spot)| {
-            let found = (0..old.len()).find(|&at| !taken[at] && old[at].sheet == spot.sheet && same(&old[at], spot));
-            if let Some(at) = found {
-                taken[at] = true;
+            let Some(alike) = alike.get_mut(&key(spot)) else { return true };
+            let found = alike.iter().position(|&at| old[at].sheet == spot.sheet && same(&old[at], spot));
+            if let Some(found) = found {
+                taken[alike.remove(found)] = true;
             }
             found.is_none()
         });

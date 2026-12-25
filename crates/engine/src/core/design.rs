@@ -23,6 +23,7 @@ use crate::sch::{LibSymbol, Schematic, SymbolLib};
 use super::pcb_item::{self, BoardItem, BoardRef};
 use super::{CommandError, pcb_commit, sch_item};
 
+mod bulk;
 mod index;
 mod libraries;
 mod swap;
@@ -284,31 +285,43 @@ impl Design {
     }
 
     fn board_inserted(&mut self, list: List, index: usize) {
-        let ids = self.uuid_index_mut().board_children.is_some().then(|| pcb_item::ids(self.board_ref(Slot { list, index })));
+        self.count_children(Slot { list, index });
         let id = self.board_ref(Slot { list, index }).uuid();
-        let uuid_index = self.uuid_index_mut();
-        if let (Some(children), Some(ids)) = (uuid_index.board_children.as_mut(), ids) {
-            for child in &ids[1..] {
-                *children.entry(*child).or_default() += 1;
+        let last = self.end_slot(DocId::Board, list).index;
+        if let Some(slots) = self.uuid_index_mut().board.as_mut() {
+            if index + 1 < last {
+                slots.shift(list, index, true);
             }
-        }
-        if let Some(slots) = uuid_index.board.as_mut() {
-            slots.shift(list, index, true);
             slots.add(id, Slot { list, index });
         }
     }
 
-    fn board_taken(&mut self, list: List, index: usize, taken: &Held) {
+    fn count_children(&mut self, slot: Slot) {
+        let ids = self.uuid_index_mut().board_children.is_some().then(|| pcb_item::ids(self.board_ref(slot)));
+        if let (Some(children), Some(ids)) = (self.uuid_index_mut().board_children.as_mut(), ids) {
+            for child in &ids[1..] {
+                *children.entry(*child).or_default() += 1;
+            }
+        }
+    }
+
+    fn forget_children(&mut self, taken: &Held) {
         let ids = self.uuid_index_mut().board_children.is_some().then(|| pcb_item::ids(taken.board_ref().expect("a board slot holds a board item")));
-        let uuid_index = self.uuid_index_mut();
-        if let (Some(children), Some(ids)) = (uuid_index.board_children.as_mut(), ids) {
+        if let (Some(children), Some(ids)) = (self.uuid_index_mut().board_children.as_mut(), ids) {
             for child in &ids[1..] {
                 forget_child(children, *child);
             }
         }
-        if let Some(slots) = uuid_index.board.as_mut() {
+    }
+
+    fn board_taken(&mut self, list: List, index: usize, taken: &Held) {
+        self.forget_children(taken);
+        let last = self.end_slot(DocId::Board, list).index;
+        if let Some(slots) = self.uuid_index_mut().board.as_mut() {
             slots.drop(taken.uuid(), Slot { list, index });
-            slots.shift(list, index + 1, false);
+            if index < last {
+                slots.shift(list, index + 1, false);
+            }
         }
     }
 
@@ -420,7 +433,7 @@ impl Design {
         found
     }
 
-    fn slots_of(&self, doc: DocId, id: Kiid) -> Vec<Slot> {
+    pub(super) fn slots_of(&self, doc: DocId, id: Kiid) -> Vec<Slot> {
         match doc {
             DocId::Screen(_) | DocId::Board => self.indexed_slots(doc, id),
             _ => self.uuids(doc).filter(|(_, uuid)| *uuid == id).map(|(slot, _)| slot).collect(),
