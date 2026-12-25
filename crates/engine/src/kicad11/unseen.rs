@@ -244,6 +244,7 @@ fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
             "drill_symbol_profile" => Gap::DrillSymbol,
             "stackup_table" => Gap::StackupTable,
             "link" => Gap::LinkedPlacement,
+            "rotate" | "opacity" => Gap::Image,
             "grid_item" => Gap::GridItem,
             "net_chains" | "net_chain" | "passthrough" => Gap::NetChain,
             "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" | "ellipse" | "ellipse_arc" => Gap::Ellipse,
