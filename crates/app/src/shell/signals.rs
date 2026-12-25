@@ -262,7 +262,7 @@ pub(super) fn while_routing(s: &State) -> El {
 pub fn scene(s: &mut State, open: Option<&'static str>) {
     s.set_view(View::Board);
     let pad = s.board().and_then(|board| {
-        board.footprints.iter().flat_map(|footprint| &footprint.pads).find(|pad| match_dp_suffix(board.net_name(pad.net)).0 > 0 && board.net_name(pad.net).to_uppercase().contains("USB")).map(|pad| pad.uuid)
+        board.footprints.iter().flat_map(|footprint| &footprint.pads).find(|pad| match_dp_suffix(board.net_name(pad.net)).0 > 0 && (board.net_name(pad.net).to_uppercase().contains("USB") || board.net_name(pad.net).ends_with("D+"))).map(|pad| pad.uuid)
     });
     let Some(pad) = pad else { return };
     s.set_selection([pad].into());
@@ -273,4 +273,11 @@ pub fn scene(s: &mut State, open: Option<&'static str>) {
         choose(s, signal);
     }
     s.zoom_to_selection(false);
+}
+
+pub fn marks_scene(s: &mut State) {
+    scene(s, Some("usb2"));
+    apply(s);
+    signals::open(s);
+    signals::wait(s);
 }
