@@ -311,7 +311,7 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
     let atoms_clash = !same_atoms(o, t) && !same_atoms(o, b) && !same_atoms(t, b);
     let uneven = !same_atoms(o, t) && atoms(o).len() != atoms(t).len();
     if atomic || uneven {
-        whole(sources, o, b, t, item, o.name(), edits);
+        whole(sources, o, b, t, item, &field_name(o), edits);
         return;
     }
     if !same_atoms(o, t) && (same_atoms(o, b) || atoms_clash && item.clash(o.name())) {
@@ -370,6 +370,7 @@ fn field_name(list: &List) -> String {
     match list.name() {
         "property" => list.atom(0).map_or_else(|| "property".to_owned(), |name| name.text().to_lowercase()),
         "at" => "position".to_owned(),
+        "pts" => "shape".to_owned(),
         "pad" => format!("pad {}", list.atom(0).map(|name| name.text().into_owned()).unwrap_or_default()),
         other => other.replace('_', " "),
     }
