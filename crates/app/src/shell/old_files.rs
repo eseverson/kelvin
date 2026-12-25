@@ -74,9 +74,8 @@ fn start(s: &mut State, title: &'static str, said: String, work: impl FnOnce() -
     if rune::is_headless() || cfg!(test) {
         run();
         take(s);
-    } else if let Err(error) = std::thread::Builder::new().name("kelvin-old-files".into()).spawn(run) {
-        s.manager.old_files = None;
-        s.say(Kind::Refusal { near: None }, title, error.to_string());
+    } else {
+        kelvin_engine::threads::run_on_thread_or_here("kelvin-old-files", run);
     }
 }
 
