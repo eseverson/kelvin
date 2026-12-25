@@ -8,6 +8,7 @@ use crate::pcb::board::Board;
 use crate::pcb::board_stackup::{board_stackup, build_default_stackup_list};
 use crate::pcb::design_settings::BoardDesignSettings;
 use crate::pcb::drc::dp_suffix::match_dp_suffix;
+use crate::pcb::layer::{PcbLayerId, B_CU};
 use crate::pcb::net_settings::NetSettings;
 use crate::pcb::netclass;
 use crate::pcb::setup::{Stackup, StackupItemType};
@@ -175,9 +176,17 @@ fn assumed(board: &Board, preset: Option<&Preset>) -> Option<Stackup> {
     Some(stackup)
 }
 
+fn references(board: &Board) -> (Vec<PcbLayerId>, bool) {
+    let found = planes(board);
+    if found.is_empty() && board.copper_layer_count == 2 { (vec![B_CU], true) } else { (found, false) }
+}
+
 fn warnings(board: &Board, request: &Request, placement: &Placement) -> Vec<String> {
     let names = |codes: &[String]| codes.iter().map(|name| name.trim_start_matches('/')).collect::<Vec<_>>().join(", ");
     let mut warnings = Vec::new();
+    if references(board).1 {
+        warnings.push("The widths are for a ground plane on B.Cu, and this board has none yet. Pour a ground zone there.".to_owned());
+    }
     let unpaired = request.codes.iter().any(|&code| {
         let (polarity, complement, _) = match_dp_suffix(board.net_name(code));
         polarity == 0 || !request.codes.iter().any(|&other| board.net_name(other) == complement)
@@ -206,7 +215,7 @@ fn widths(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
         solved.design.stackup = stackup;
         solved.design.has_stackup = true;
     }
-    let (rows, skipped) = layer_rows(&solved, &planes(&solved), request.ohms, gap, minimum);
+    let (rows, skipped) = layer_rows(&solved, &references(&solved).0, request.ohms, gap, minimum);
     let thickness: i64 = board_stackup(&solved).items.iter().flat_map(|item| &item.sublayers).map(|sublayer| i64::from(sublayer.thickness)).sum();
     let presets: Vec<Value> = crate::fab::stackup::PRESETS
         .iter()
@@ -253,7 +262,11 @@ fn set(commit: &mut Commit, args: &Args) -> Result<(), CommandError> {
     if let Some(gap) = gap {
         target["gap"] = json!(gap);
     }
-    (impedance_targets::SET.run)(commit, &Args::parse(impedance_targets::SET.args, &json!({ "targets": [target] }))?)?;
+    let mut targets = json!({ "targets": [target] });
+    if references(&board).1 {
+        targets["planes"] = json!(["B.Cu"]);
+    }
+    (impedance_targets::SET.run)(commit, &Args::parse(impedance_targets::SET.args, &targets)?)?;
     let report = commit.take_output().unwrap_or_default();
     let layers = report["targets"][0]["layers"].clone();
     let width = layers[0]["width"].as_i64();
