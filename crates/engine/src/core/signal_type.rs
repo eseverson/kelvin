@@ -133,18 +133,17 @@ struct Placement {
 
 fn placement(board: &Board, file: &ProjectFile, request: &Request) -> Result<Placement, CommandError> {
     let classes = NetSettings::load(Some(file), &board.legacy);
-    let of = |code: i32| classes.effective_net_class(board.net_name(code)).name();
-    let held: BTreeSet<String> = request.codes.iter().map(|&code| of(code)).filter(|name| name != netclass::DEFAULT).collect();
+    let of = |code: i32| -> Vec<String> {
+        classes.effective_net_class(board.net_name(code)).constituent_names().iter().filter(|name| *name != netclass::DEFAULT).cloned().collect()
+    };
+    let held: BTreeSet<String> = request.codes.iter().flat_map(|&code| of(code)).collect();
     if held.len() > 1 {
         return Err(CommandError::Refused(format!("these nets are in different net classes ({}). Put them in one class first.", held.iter().cloned().collect::<Vec<_>>().join(", "))));
     }
     let class = held.into_iter().next().unwrap_or_else(|| request.label.clone());
-    if class.contains(',') {
-        return Err(CommandError::Refused(format!("a net here is in several net classes ({class}). Give it one class first.")));
-    }
     let new = !file.net_settings().classes.iter().any(|known| known.name == class);
-    let join = request.codes.iter().filter(|&&code| of(code) != class).map(|&code| board.net_name(code).to_owned()).collect();
-    let others = (1..board.net_count() as i32).filter(|&code| !request.codes.contains(&code) && of(code) == class).map(|code| board.net_name(code).to_owned()).collect();
+    let join = request.codes.iter().filter(|&&code| !of(code).contains(&class)).map(|&code| board.net_name(code).to_owned()).collect();
+    let others = (1..board.net_count() as i32).filter(|&code| !request.codes.contains(&code) && of(code).contains(&class)).map(|code| board.net_name(code).to_owned()).collect();
     Ok(Placement { class, new, join, others })
 }
 
