@@ -70,7 +70,24 @@ pub(crate) fn decode_png(data: &[u8], greyscale: bool) -> Option<Image> {
     Some(Image { width: info.width, height: info.height, rgba })
 }
 
-pub(crate) fn shown(mut image: Image, rotation: f64, opacity: f64) -> Image {
+const TURNED_SIDE: u32 = 2048;
+
+pub(crate) fn shown(mut image: Image, rotation: f64, opacity: f64) -> (Image, f64) {
+    let mut finer = 1;
+    if rotation % 90.0 != 0.0 {
+        finer = (TURNED_SIDE / image.width.max(image.height)).clamp(1, 8);
+        if finer > 1 {
+            let (width, height) = (image.width * finer, image.height * finer);
+            let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+            for y in 0..height {
+                for x in 0..width {
+                    let at = ((y / finer * image.width + x / finer) * 4) as usize;
+                    rgba.extend_from_slice(&image.rgba[at..at + 4]);
+                }
+            }
+            image = Image { width, height, rgba };
+        }
+    }
     if rotation != 0.0 {
         let (width, height, rgba) = kelvin_engine::sch::wx_image::turned_rgba(image.width as usize, image.height as usize, &image.rgba, rotation);
         image = Image { width: width as u32, height: height as u32, rgba };
@@ -80,7 +97,7 @@ pub(crate) fn shown(mut image: Image, rotation: f64, opacity: f64) -> Image {
             pixel[3] = (f64::from(pixel[3]) * opacity).round() as u8;
         }
     }
-    image
+    (image, f64::from(finer))
 }
 
 pub(super) fn draw_centred(gal: &mut Gal, center: V2D, scaling: f64, image: Image) {
@@ -94,7 +111,8 @@ impl Painter<'_> {
         let center = V2D::from(bitmap.position);
         if layer == LAYER_DRAW_BITMAPS {
             let Some(image) = decode_png(&bitmap.data, self.settings.print_black_and_white) else { return };
-            draw_centred(&mut self.gal(out, layer, item), center, scaling, shown(image, bitmap.rotation, bitmap.opacity));
+            let (image, finer) = shown(image, bitmap.rotation, bitmap.opacity);
+            draw_centred(&mut self.gal(out, layer, item), center, scaling / finer, image);
         }
         let state = self.state(bitmap.uuid);
         if layer == LAYER_SELECTION_SHADOWS && (state.selected || state.brightened) {
