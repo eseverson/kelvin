@@ -30,10 +30,21 @@ pub(super) fn walk(root: &Path, depth: usize, seen: &mut usize, visit: &mut impl
     }
 }
 
-pub(super) fn candidates(root: &Path) -> Vec<PathBuf> {
+fn inside(path: &Path, limit: Option<&Path>) -> bool {
+    limit.is_none_or(|limit| limit.canonicalize().is_ok_and(|root| path.canonicalize().is_ok_and(|real| real.starts_with(root))))
+}
+
+fn holds_no_way_out(path: &Path, limit: Option<&Path>) -> bool {
+    limit.is_none() || inside(path, limit) && (!path.is_dir() || fs::read_dir(path).is_ok_and(|entries| entries.flatten().all(|entry| !entry.path().is_symlink() || inside(&entry.path(), limit))))
+}
+
+pub(super) fn candidates(root: &Path, limit: Option<&Path>) -> Vec<PathBuf> {
     let mut found = BTreeSet::new();
+    if !inside(root, limit) {
+        return Vec::new();
+    }
     let mut look = |path: &Path| {
-        if is_fabrication_set(path) || looks_like_old_plots(path) {
+        if holds_no_way_out(path, limit) && (is_fabrication_set(path) || looks_like_old_plots(path)) {
             found.insert(path.to_path_buf());
         }
     };
@@ -52,7 +63,7 @@ fn looks_like_old_plots(path: &Path) -> bool {
 
 pub(super) fn beside(source: &Path) -> Vec<PathBuf> {
     let Some(folder) = source.parent().map(|folder| if folder.as_os_str().is_empty() { Path::new(".") } else { folder }) else { return Vec::new() };
-    let found = candidates(folder);
+    let found = candidates(folder, None);
     let Some(parent) = std::path::absolute(folder).ok().and_then(|folder| folder.parent().map(Path::to_path_buf)).filter(|_| found.is_empty()) else { return found };
     let Ok(entries) = fs::read_dir(parent) else { return found };
     entries
@@ -62,7 +73,7 @@ pub(super) fn beside(source: &Path) -> Vec<PathBuf> {
             let name = name.to_string_lossy().to_ascii_lowercase();
             ["gerber", "cam", "fab", "manufactur", "output", "production", "plot"].iter().any(|word| name.contains(word))
         }))
-        .flat_map(|path| candidates(&path))
+        .flat_map(|path| candidates(&path, None))
         .collect()
 }
 
@@ -75,7 +86,7 @@ fn of_one_board(folder: &Path, board: &str) -> Option<Vec<PathBuf>> {
     shared.then(|| files.iter().filter(|path| own(path)).cloned().collect())
 }
 
-pub(super) fn read(path: &Path, board: &str) -> Option<Circuit> {
+pub(super) fn read(path: &Path, board: &str, limit: Option<&Path>) -> Option<Circuit> {
     if path.is_dir()
         && let Some(files) = of_one_board(path, &board.to_ascii_lowercase())
     {
@@ -85,7 +96,7 @@ pub(super) fn read(path: &Path, board: &str) -> Option<Circuit> {
     if !circuit.holes.is_empty() || !path.is_dir() {
         return Some(circuit);
     }
-    Some(with_drills_beside(path, &circuit).unwrap_or(circuit))
+    Some(with_drills_beside(path, &circuit, limit).unwrap_or(circuit))
 }
 
 fn fitted(path: &Path) -> Option<Circuit> {
@@ -115,8 +126,11 @@ fn stem(name: &str) -> String {
     name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_ascii_lowercase()
 }
 
-fn with_drills_beside(folder: &Path, circuit: &Circuit) -> Option<Circuit> {
+fn with_drills_beside(folder: &Path, circuit: &Circuit, limit: Option<&Path>) -> Option<Circuit> {
     let parent = std::path::absolute(folder).ok()?.parent()?.to_path_buf();
+    if !inside(&parent, limit) {
+        return None;
+    }
     let boards: Vec<String> = circuit.copper.iter().map(|file| stem(&file.name)).collect();
     let mut drills = Vec::new();
     let mut take = |folder: &Path| {

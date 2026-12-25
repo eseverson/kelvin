@@ -4,7 +4,7 @@ use kelvin_engine::ax::Scope;
 use kelvin_engine::ax::review::ReviewArgs;
 use kelvin_engine::core::{Engine, import_any, import_folder, import_stays_inside};
 use kelvin_engine::gerber::is_fabrication_set;
-use kelvin_engine::import::check::check_import;
+use kelvin_engine::import::check::{check_import, check_import_within};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -70,7 +70,12 @@ pub(crate) fn run(engine: &Engine, permissions: &Permissions, folder: Option<&Pa
     }
     if imported.design().board.is_some() {
         let search = if level < Level::All && old.is_none() { file.parent() } else { old.as_deref() };
-        report["check"] = json!(check_import(&file, &project.with_extension("kicad_pcb"), search));
+        let board = project.with_extension("kicad_pcb");
+        let check = match (boundary(base).filter(|_| level < Level::All), search) {
+            (Some(limit), Some(search)) => check_import_within(&file, &board, search, &limit),
+            _ => check_import(&file, &board, search),
+        };
+        report["check"] = json!(check);
     }
     report["design"] = serde_json::to_value(imported.ax().summary()).unwrap_or(Value::Null);
     if imported.design().board.is_some() {

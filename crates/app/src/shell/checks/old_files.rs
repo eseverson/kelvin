@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use kelvin_engine::geom::V2;
-use kelvin_engine::import::check::{Difference, FactoryCheck, Kind, Verdict};
+use kelvin_engine::import::check::{Difference, FactoryCheck, Kind};
 use rune::{Color, Cursor, El, col, el, row, text};
 
 use super::severity_mark;
@@ -61,8 +61,8 @@ fn select(s: &mut State, key: String, at: V2) {
 fn group(kind: Kind) -> &'static str {
     match kind {
         Kind::ConnectionLost | Kind::ConnectionAdded => "Connections",
-        Kind::HoleMissing | Kind::HoleExtra | Kind::HoleSize => "Holes",
-        Kind::OutlineMissing => "Board edge",
+        Kind::HoleMissing | Kind::HoleExtra | Kind::HoleSize | Kind::HolePlating => "Holes",
+        Kind::OutlineMissing | Kind::OutlineExtra => "Board edge",
         Kind::CopperMissing => "Missing copper",
         Kind::CopperExtra => "Added copper",
     }
@@ -136,13 +136,11 @@ pub(super) fn page(s: &State, c: &Colors, segments: Option<El>) -> El {
     let against = check.old_files.as_ref().map(|path| {
         line(c, "old-against", format!("Compared with {}.", folder_name(path))).help(path.display().to_string()).px(step::S4).py(step::S1)
     });
-    let edge = (check.verdict != Verdict::NotChecked && !check.result.outline_compared).then(|| line(c, "old-edge", "The board edge was not compared.").px(step::S4).py(step::S1));
     col().key("old-files-page")
         .grow(1.0)
         .min_h(0.0)
         .child(col().px(step::S3).pt(step::S3).pb(step::S2).children(segments))
         .child(line(c, "old-summary", check.summary.clone()).color(c.ink).px(step::S4).py(step::S1).role("status"))
         .children(against)
-        .children(edge)
         .child(scrolled(col().key("old-files-list").pb(step::S2).shrink().min_h(0.0).grow(1.0).children(list)))
 }

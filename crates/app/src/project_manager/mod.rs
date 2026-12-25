@@ -116,7 +116,7 @@ pub struct Manager {
     Tab pub files: Option<Files>,
     Window pub prompt: Option<Prompt>,
     Window jobs: Option<jobs::Run>,
-    Window pub(crate) old_files: Option<crate::shell::old_files::Running>,
+    Tab pub(crate) old_files: Option<crate::shell::old_files::Running>,
     Window pub run_logs: Vec<(PathBuf, kelvin_ax::cli::jobset_run::DestinationRunLog)>,
     Tab pub editor: Option<Box<jobset::Editor>>,
     Window pub scene_dir: Option<crate::shell::scene_dir::SceneDir>,

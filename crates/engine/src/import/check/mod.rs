@@ -1,5 +1,7 @@
 mod compare;
 mod files;
+#[cfg(test)]
+mod tests;
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +20,7 @@ const SAME_BOARD: f64 = 0.5;
 pub enum Verdict {
     Fine,
     Differences,
+    Partly,
     NotChecked,
 }
 
@@ -75,7 +78,7 @@ fn export(board_file: &Path, out: &Path) -> Result<(Circuit, Zones), String> {
             return Err("Kelvin could not plot the imported board".to_owned());
         }
     }
-    let circuit = files::read(&files, "").ok_or_else(|| "The imported board has no copper to compare".to_owned())?;
+    let circuit = files::read(&files, "", None).ok_or_else(|| "The imported board has no copper to compare".to_owned())?;
     Ok((circuit, zone_areas(&board)))
 }
 
@@ -84,14 +87,22 @@ pub fn old_files_beside(source: &Path) -> Vec<PathBuf> {
 }
 
 pub fn old_files_in(folder: &Path) -> Vec<PathBuf> {
-    files::candidates(folder)
+    files::candidates(folder, None)
 }
 
 pub fn check_import(source: &Path, board_file: &Path, old: Option<&Path>) -> FactoryCheck {
+    check_found(source, board_file, &old.map_or_else(|| old_files_beside(source), old_files_in), None)
+}
+
+pub fn check_import_within(source: &Path, board_file: &Path, old: &Path, limit: &Path) -> FactoryCheck {
+    check_found(source, board_file, &files::candidates(old, Some(limit)), Some(limit))
+}
+
+fn check_found(source: &Path, board_file: &Path, old: &[PathBuf], limit: Option<&Path>) -> FactoryCheck {
     if !board_file.is_file() {
         return FactoryCheck::not_checked("Not checked: the import made no board.".to_owned());
     }
-    compare_board(board_file, &old.map_or_else(|| old_files_beside(source), old_files_in), &stem_of(source))
+    compare_board(board_file, old, &stem_of(source), limit)
 }
 
 fn stem_of(path: &Path) -> String {
@@ -99,11 +110,11 @@ fn stem_of(path: &Path) -> String {
 }
 
 pub fn check_board(board_file: &Path, old: &[PathBuf]) -> FactoryCheck {
-    compare_board(board_file, old, &stem_of(board_file))
+    compare_board(board_file, old, &stem_of(board_file), None)
 }
 
-fn compare_board(board_file: &Path, old: &[PathBuf], board: &str) -> FactoryCheck {
-    let theirs: Vec<(PathBuf, Circuit)> = old.iter().filter_map(|path| Some((path.clone(), files::read(path, board)?))).collect();
+fn compare_board(board_file: &Path, old: &[PathBuf], board: &str, limit: Option<&Path>) -> FactoryCheck {
+    let theirs: Vec<(PathBuf, Circuit)> = old.iter().filter_map(|path| Some((path.clone(), files::read(path, board, limit)?))).collect();
     if theirs.is_empty() {
         return FactoryCheck::not_checked("Not checked: no old Gerber and drill files were found.".to_owned());
     }
@@ -133,17 +144,26 @@ fn compare_board(board_file: &Path, old: &[PathBuf], board: &str) -> FactoryChec
     }
     let result = compare::compare(&circuit, &ours, offset, &zones);
     let areas = result.shaped_layers();
-    let unread = match result.layers_not_compared.len() {
-        0 => String::new(),
-        _ => format!(" The old files have no {}, so it was not compared.", result.layers_not_compared.join(" or ")),
-    };
+    let mut skipped = String::new();
+    let holes_skipped = result.old_holes == 0 && result.new_holes > 0;
+    if holes_skipped {
+        skipped.push_str(" The holes were not compared: no old drill file was found.");
+    }
+    if let Some(why) = result.edge_skipped {
+        skipped.push_str(&format!(" The board edge was not compared: {why}"));
+    }
+    if !result.layers_not_compared.is_empty() {
+        skipped.push_str(&format!(" The old files have no {}, so it was not compared.", result.layers_not_compared.join(" or ")));
+    }
     let areas_only = result.total() == 0 && !areas.is_empty();
+    let same = if holes_skipped { "" } else { "Connections and holes are the same. " };
     let (verdict, summary) = match result.total() {
-        0 if areas.is_empty() => (Verdict::Fine, "Same as the old factory files.".to_owned()),
-        0 => (Verdict::Differences, format!("Connections and holes are the same. The copper areas have another shape on {}.", areas.join(" and "))),
+        0 if areas.is_empty() && skipped.is_empty() => (Verdict::Fine, "Same as the old factory files.".to_owned()),
+        0 if areas.is_empty() => (Verdict::Partly, "No difference in what was compared.".to_owned()),
+        0 => (Verdict::Differences, format!("{same}The copper areas have another shape on {}.", areas.join(" and "))),
         1 => (Verdict::Differences, "1 difference from the old factory files.".to_owned()),
         count => (Verdict::Differences, format!("{count} differences from the old factory files.")),
     };
-    let summary = summary + &unread;
+    let summary = summary + &skipped;
     FactoryCheck { verdict, summary, old_files: Some(path), matched_share: share, areas_only, result }
 }
