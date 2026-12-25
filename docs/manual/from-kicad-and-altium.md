@@ -25,7 +25,7 @@ All of KiCad's menus are present: **File**, **Edit**, **View**, **Place**, **Rou
 
 ### Use KiCad's shortcuts
 
-Kelvin ships two key sets. **Kelvin keys** is the default and matches KiCad 10 for almost everything. See [Keyboard shortcuts](keyboard-shortcuts.md#where-kelvin-keys-differ-from-kicad-10-keys) or open **Help > Coming from KiCad** for the exact differences on your platform.
+Kelvin ships four key sets: Kelvin, KiCad, Altium and Eagle. **Kelvin keys** is the default and matches KiCad 10 for almost everything. See [Keyboard shortcuts](keyboard-shortcuts.md#where-kelvin-keys-differ-from-kicad-10-keys) or open **Help > Coming from KiCad** for the exact differences on your platform.
 
 - Press `Alt+K` (**Switch between Kelvin and KiCad keys**) to switch key sets.
 - Run **Work like KiCad** from the command palette to change three behaviors at once: the key set, scroll-wheel and trackpad navigation, and smooth canvas motion. Run **Work like Kelvin** to revert them.
@@ -108,23 +108,17 @@ For PADS Logic, use a `.txt` file. The schematic editor treats `.asc` files as L
 
 ### Shortcuts
 
-Altium's multi-key sequences such as `P` then `T` have no equivalent in Kelvin. Press a single shortcut key or run the command from the command palette.
+Open **Preferences > Common > Hotkeys** and pick the **Altium** set. It takes Altium Designer's documented keys for the commands Kelvin has, including two-key shortcuts: press the first key, then the second. A small list at the bottom shows what each second key does. Escape, a click or another key ends it.
 
-| In Altium | In Kelvin |
+| In Altium | In the Altium set |
 | --- | --- |
-| `Space` rotate while placing | `R` rotates counterclockwise and `Shift+R` clockwise |
-| `X`, `Y` mirror in the schematic | `X`, `Y` mirror horizontally and vertically in the schematic |
-| `L` flip a component to the other side | `F` (**Change Side / Flip**) |
-| Route a track (`P` then `T`) | `X` (**Route Single Track**), or **Route** in the tool strip |
-| Place a via | `V` while routing, or `Ctrl+Shift+X` for the **Place Vias** tool |
-| Cycle the router mode | `Shift+R` while routing (**Cycle Router Mode**) |
-| Measure (`Ctrl+M`) | `Ctrl+Shift+M` |
-| Toggle units (`Q`) | `Ctrl+U` |
-| Zoom to fit | `Ctrl+0` or `Shift+1` |
-| Next and previous layer (`+`, `-`) | `+`, `-` |
-| Single layer mode (`Shift+S`) | `H` cycles how inactive layers show: normal, dimmed, hidden |
-| Properties while placing (`Tab`) | `E` on a selection |
-| Repour all polygons | `B` (**Fill All Zones**) |
-| Highlight a net (`Ctrl` and click) | `` ` `` (backquote) over a pad or track |
+| Route a track (`P`, `T`) | `P`, `T` or `Ctrl+W` |
+| Place a via (`P`, `V`) | `P`, `V` or `2` |
+| Place a part (`P`, `P`) and draw a wire (`P`, `W`) | `P`, `P` and `P`, `W` |
+| Move (`M`, `M`) | `M`, `M` |
+| Rotate while placing (`Space`) | `Space` and `Shift+Space` in the schematic |
+| Measure (`Ctrl+M`) | `Ctrl+M` |
+| Toggle units (`Q`) | `Q` |
+| Fit document and board (`V`, `D` and `V`, `F`) | `V`, `D` and `V`, `F` |
 
-Altium shortcuts reflect Altium's default setup, and Kelvin shortcuts come from the [shortcut list](keyboard-shortcuts.md). Open **Preferences > Common > Hotkeys** to rebind any Kelvin command.
+The full list is under [Altium keys](keyboard-shortcuts.md#altium-keys). The **Eagle** set adds Eagle's function keys and Alt keys, and the command palette finds Eagle's command names such as `ROUTE`, `RIPUP` and `RATSNEST`. See [Eagle keys](keyboard-shortcuts.md#eagle-keys).

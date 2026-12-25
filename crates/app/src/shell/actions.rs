@@ -623,6 +623,7 @@ impl State {
             Action::WorkLikeKicad => self.work_like(true, false),
             Action::WorkLikeKelvin => self.work_like(false, false),
             Action::SwitchKeymap => self.switch_keymap(),
+            Action::PreviousKeymap => self.previous_keymap(),
             Action::RunDrc => self.run_drc(),
             Action::InspectClearance => self.inspect_clearance(),
             Action::InspectConstraints => self.inspect_constraints(),

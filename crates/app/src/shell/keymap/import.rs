@@ -18,6 +18,7 @@ pub fn command_scope(def: &kelvin_engine::core::CommandDef) -> Scope {
     }
 }
 
+#[derive(Clone)]
 pub struct UserHotkeys {
     pub(super) keys: HashMap<&'static str, (i32, i32)>,
     pub(super) bound: Vec<BoundAction<'static>>,

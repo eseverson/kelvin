@@ -74,7 +74,7 @@ pub(crate) mod explain;
 pub(crate) mod workspace; pub(crate) mod tour;
 pub use engine_away::{holds, holds_input};
 mod history;
-mod hud; mod rail; mod whats_new;
+mod hud; mod rail; mod sequence; mod whats_new;
 pub(crate) mod dock;
 pub(crate) mod frame;
 pub(crate) mod titlebar;
@@ -1398,7 +1398,7 @@ pub fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if !key_beside_rebuild(s, ev, tx) {
         s.finish_board_rebuild();
     }
-    if confirm::on_key(s, ev, tx) || crate::footprint_assignment::view::on_key(s, ev, tx) {
+    if confirm::on_key(s, ev, tx) || crate::footprint_assignment::view::on_key(s, ev, tx) || sequence::on_key(s, ev, tx) {
         return true;
     }
     if s.first_run.is_some() {
@@ -1444,7 +1444,7 @@ pub fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     }
     let mut candidates = s.keymap.actions(ev, tx, s.area());
     candidates.retain(|action| crate::ai_switch::visible(s, *action));
-    let Some(a) = candidates.iter().copied().find(|a| palette::disabled(s, &palette::Target::Command(*a)).is_none()).or_else(|| candidates.first().copied()) else { return false };
+    let Some(a) = candidates.iter().copied().find(|a| palette::disabled(s, &palette::Target::Command(*a)).is_none()).or_else(|| candidates.first().copied()) else { return sequence::start(s, ev, tx) };
     if candidates.contains(&Action::Undo) && crate::dialogs::pcb::footprint_checker::restore_deleted(s) { return true; }
     if (palette::blocks_canvas_keys(s, tx) && a != Action::Palette) || modal { return false; }
     tx.instant();
@@ -1634,7 +1634,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .children(history::popover(s, &frame).map(|p| chrome_stop(p, 7))).children(whats_new::line(s, &frame)).children(whats_new::list(s, frame.free())).children(workspace::tab_strip::view(s, &frame).map(|strip| chrome_stop(strip, 1)))
         .child(frame.pin_in_free(col().key("notices").gap(8.0).items_end().children(crate::crash::card(s).or_else(|| crate::support::card(s))).child(toasts::view(s)), None, Some(e), Some(frame::ABOVE_PALETTE), None))
         .children((!welcome).then(|| chrome_stop(rail::view(s, &frame), 8)))
-        .children(tools::layer(s))
+        .children(tools::layer(s)).children(sequence::view(s, &frame))
         .children(s.calculator.as_ref().map(|calculator| crate::calculator::view(s, calculator, cx.layout_size("shell").unwrap_or([1280.0, window_h]))))
         .children(s.ui.palette_open.then(|| palette::view(s, window_h))).children(tour::leave_over(s))
         .children(chooser::view(s, window_h))
