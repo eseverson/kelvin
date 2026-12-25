@@ -285,3 +285,9 @@ pub fn marks_scene(s: &mut State) {
     signals::wait(s);
     signals::select(s, 0);
 }
+
+pub fn routing_scene(s: &mut State) {
+    scene(s, None);
+    let Some(&pad) = s.selected.iter().next() else { return };
+    tools::route_from_pad(s, pad);
+}
