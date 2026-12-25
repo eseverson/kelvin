@@ -40,6 +40,24 @@ impl Request {
     }
 }
 
+impl Produced {
+    pub fn write_to(&self, directory: &Path) -> Result<Vec<PathBuf>, FabError> {
+        let mut written = Vec::new();
+        for (name, bytes) in &self.files {
+            let path = directory.join(name);
+            let parent = path.parent().unwrap_or(directory);
+            std::fs::create_dir_all(parent).map_err(|error| FabError::Io(parent.to_path_buf(), error))?;
+            super::write(&path, bytes)?;
+            written.push(path);
+        }
+        Ok(written)
+    }
+}
+
+pub fn schematic_beside(board: &Path) -> Option<PathBuf> {
+    Some(board.with_extension("kicad_sch")).filter(|path| path.is_file())
+}
+
 pub fn bom_fields(design: &Design) -> Vec<String> {
     let mut extra = changed_fields(design);
     let symbols = design.schematic.iter().flat_map(|schematic| &schematic.screens).flat_map(|loaded| &loaded.screen.items);

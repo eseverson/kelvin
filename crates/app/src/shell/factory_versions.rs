@@ -51,22 +51,13 @@ fn preview(engine: &Engine, args: &Value) -> Vec<String> {
 
 fn run(engine: &Engine, args: &Value, directory: &Path) -> Result<Task, String> {
     let board = super::fab_board::board_path(engine).ok_or("The project has no board.")?.to_path_buf();
-    let schematic = Some(board.with_extension("kicad_sch")).filter(|path| path.is_file());
+    let schematic = versions::schematic_beside(&board);
     let request = Request::of(engine.design(), board, schematic, args["refill"].as_bool() != Some(false), args["zip"].as_bool() == Some(true));
     let warnings = versions::warnings(engine.design());
     let directory = directory.to_path_buf();
     Ok(Box::new(move || {
-        let produced = versions::produce(&request).map_err(|error| error.to_string())?;
-        let mut written = Vec::new();
-        for (name, bytes) in &produced.files {
-            let path = directory.join(name);
-            path.parent()
-                .map_or(Ok(()), std::fs::create_dir_all)
-                .and_then(|()| kelvin_engine::atomic_file::write(&path, bytes))
-                .map_err(|error| format!("{} could not be written: {error}", path.display()))?;
-            written.push(path.to_string_lossy().into_owned());
-        }
-        Ok((written, warnings))
+        let written = versions::produce(&request).and_then(|produced| produced.write_to(&directory)).map_err(|error| error.to_string())?;
+        Ok((written.iter().map(|path| path.to_string_lossy().into_owned()).collect(), warnings))
     }))
 }
 

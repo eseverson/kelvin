@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use kelvin_engine::fab::bundle::{build, Options};
-use kelvin_engine::atomic_file;
 use kelvin_engine::core::Engine;
 use kelvin_engine::fab::house::House;
 use kelvin_engine::fab::versions::{self, Request};
@@ -57,21 +56,13 @@ fn write_versions(options: Versions) -> Outcome {
         Ok(engine) => engine,
         Err(error) => return Outcome::failed(3, error),
     };
-    let schematic = Some(options.board.with_extension("kicad_sch")).filter(|path| path.is_file());
+    let schematic = versions::schematic_beside(&options.board);
     let request = Request::of(engine.design(), options.board.clone(), schematic, options.check_zones, options.zip);
-    let produced = match versions::produce(&request) {
-        Ok(produced) => produced,
+    let written = match versions::produce(&request).and_then(|produced| produced.write_to(&options.out)) {
+        Ok(written) => written,
         Err(error) => return Outcome::failed(1, error),
     };
-    let mut stdout = String::new();
-    for (name, bytes) in &produced.files {
-        let path = options.out.join(name);
-        let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| atomic_file::write(&path, bytes));
-        if let Err(error) = written {
-            return Outcome::failed(1, format!("{}: {error}", path.display()));
-        }
-        stdout.push_str(&format!("{}\n", path.display()));
-    }
+    let mut stdout: String = written.iter().map(|path| format!("{}\n", path.display())).collect();
     for warning in versions::warnings(engine.design()) {
         stdout.push_str(&format!("warn  {warning}\n"));
     }
