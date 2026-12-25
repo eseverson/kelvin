@@ -1,5 +1,6 @@
 // Port of KiCad 10.0.8 common/eda_shape.cpp, eeschema/sch_shape.cpp: the getters and setters of EDA_SHAPE for board shapes, text boxes, schematic shapes, schematic text boxes and rule areas.
 
+use crate::geom::ellipse_shape::EllipseShape;
 use crate::geom::V2;
 use crate::pcb::line_ending::EndingStyle;
 use crate::pcb::shape::{FillType as PcbFill, LineStyle, ShapeType, Stroke as PcbStroke, StrokeColor};
@@ -104,10 +105,12 @@ struct Geo {
     color: Color,
     fill: i32,
     fill_color: Color,
+    ellipse: EllipseShape,
 }
 
 fn sch_geo(kind: Kind, start: V2, end: V2, arc_center: V2, corner_radius: i32, stroke: &SchStroke, fill: &SchFill) -> Geo {
     Geo {
+        ellipse: EllipseShape::default(),
         kind,
         start,
         end,
@@ -133,12 +136,13 @@ fn geo(item: &ItemRef) -> Geo {
         color: pcb_color(s.stroke.color),
         fill: pcb_fill_value(s.fill),
         fill_color: pcb_color(s.fill_color),
+        ellipse: s.ellipse,
     };
     match item {
         ItemRef::PcbShape(s) => pcb(&s.base),
         ItemRef::PcbTextBox(t) => pcb(&t.shape),
         ItemRef::PcbTableCell(c) => pcb(&c.textbox.shape),
-        ItemRef::SchShape(s) => sch_geo(Kind::sch(s.kind), s.start, s.end, s.arc_center, s.corner_radius, &s.stroke, &s.fill),
+        ItemRef::SchShape(s) => Geo { ellipse: s.ellipse, ..sch_geo(Kind::sch(s.kind), s.start, s.end, s.arc_center, s.corner_radius, &s.stroke, &s.fill) },
         ItemRef::SchRuleArea(r) => {
             let s = &r.polyline;
             sch_geo(Kind::sch(s.kind), s.start, s.end, s.arc_center, s.corner_radius, &s.stroke, &s.fill)
@@ -166,6 +170,7 @@ struct GeoMut<'a> {
     corner_radius: Option<&'a mut i32>,
     stroke: StrokeMut<'a>,
     fill: FillMut<'a>,
+    ellipse: Option<&'a mut EllipseShape>,
 }
 
 fn geo_mut<'a>(item: &'a mut ItemMut) -> GeoMut<'a> {
@@ -180,6 +185,7 @@ fn geo_mut<'a>(item: &'a mut ItemMut) -> GeoMut<'a> {
             corner_radius: Some(corner_radius),
             stroke: StrokeMut::Pcb(stroke),
             fill: FillMut::Pcb { fill, color: &mut extra.fill_color },
+            ellipse: Some(&mut extra.ellipse),
         }
     }
     fn sch(s: &mut crate::sch::shape::Shape) -> GeoMut<'_> {
@@ -191,6 +197,7 @@ fn geo_mut<'a>(item: &'a mut ItemMut) -> GeoMut<'a> {
             corner_radius: Some(&mut s.corner_radius),
             stroke: StrokeMut::Sch(&mut s.stroke),
             fill: FillMut::Sch(&mut s.fill),
+            ellipse: Some(&mut s.ellipse),
         }
     }
     match item {
@@ -207,6 +214,7 @@ fn geo_mut<'a>(item: &'a mut ItemMut) -> GeoMut<'a> {
             corner_radius: None,
             stroke: StrokeMut::Sch(&mut t.stroke),
             fill: FillMut::Sch(&mut t.fill),
+            ellipse: None,
         },
         _ => wrong_item(),
     }
@@ -220,6 +228,20 @@ impl GeoMut<'_> {
         let kind = self.kind;
         if let Some(target) = self.corner_radius.as_deref_mut() {
             *target = if kind == Kind::Rectangle { radius.clamp(0, max_radius.max(0)) } else { radius };
+        }
+    }
+
+    fn set_ellipse(&mut self, change: impl FnOnce(&mut EllipseShape)) {
+        let Some(ellipse) = self.ellipse.as_deref_mut() else { return };
+        change(ellipse);
+        let ellipse = *ellipse;
+        if self.kind == Kind::EllipseArc {
+            (*self.start, *self.end) = (ellipse.point_at(ellipse.start), ellipse.point_at(ellipse.end));
+            if let Some(center) = self.arc_center.as_deref_mut() {
+                *center = ellipse.center;
+            }
+        } else {
+            (*self.start, *self.end) = (ellipse.center, ellipse.major_end());
         }
     }
 
@@ -396,6 +418,31 @@ pub fn accessor(name: &str) -> Option<Accessor> {
         }),
         "Corner Radius" => read_write(get!(g => Value::Int(g.corner_radius)), |_, i, v| {
             geo_mut(i).set_corner_radius(int(v));
+            Ok(())
+        }),
+        "Major Radius" => read_write(get!(g => Value::Int(g.ellipse.major)), |_, i, v| {
+            let value = int(v);
+            geo_mut(i).set_ellipse(|ellipse| ellipse.major = value);
+            Ok(())
+        }),
+        "Minor Radius" => read_write(get!(g => Value::Int(g.ellipse.minor)), |_, i, v| {
+            let value = int(v);
+            geo_mut(i).set_ellipse(|ellipse| ellipse.minor = value);
+            Ok(())
+        }),
+        "Ellipse Rotation" => read_write(get!(g => Value::Angle(g.ellipse.rotation)), |_, i, v| {
+            let value = double(v);
+            geo_mut(i).set_ellipse(|ellipse| ellipse.rotation = value);
+            Ok(())
+        }),
+        "Arc Start Angle" => read_write(get!(g => Value::Angle(g.ellipse.start)), |_, i, v| {
+            let value = double(v);
+            geo_mut(i).set_ellipse(|ellipse| ellipse.start = value);
+            Ok(())
+        }),
+        "Arc End Angle" => read_write(get!(g => Value::Angle(g.ellipse.end)), |_, i, v| {
+            let value = double(v);
+            geo_mut(i).set_ellipse(|ellipse| ellipse.end = value);
             Ok(())
         }),
         "Line Width" => read_write(get!(g => Value::Int(g.width)), |_, i, v| {
