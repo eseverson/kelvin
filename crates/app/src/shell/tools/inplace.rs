@@ -3,6 +3,8 @@ use kelvin_engine::font::strings::{EscapeContext, escape_string};
 use kelvin_engine::geom::V2;
 use kelvin_engine::kiid::Kiid;
 use kelvin_engine::pcb::track::BoardTrack;
+use kelvin_engine::sch::bounding_box::symbol_field_bbox;
+use kelvin_engine::sch::screen::SchItem;
 use rune::{El, Key, KeyEvent, TextEdit, Tx, col, edit_access, el, row, spacer, text, text_input};
 use serde_json::{Value, json};
 
@@ -13,6 +15,7 @@ use super::super::{State, View, dock, inspector};
 use crate::theme::{motion, radius, space, text as ty};
 
 const CARD_W: f32 = 260.0;
+const CARD_H: f32 = 112.0;
 const FIELD_KEY: &str = "inplace-input";
 const MAIN_FIELDS: [&str; 3] = ["Reference", "Value", "Footprint"];
 
@@ -26,6 +29,7 @@ pub struct InPlace {
 struct Card {
     target: Target,
     at: V2,
+    above: bool,
     input: TextEdit,
     was: String,
     error: Option<String>,
@@ -81,10 +85,26 @@ pub fn pressed_again(s: &mut State, tx: &mut Tx) -> bool {
     true
 }
 
-fn field_row(s: &State, id: Kiid, name: &str) -> Option<(String, V2)> {
+fn field_row(s: &State, id: Kiid, name: &str) -> Option<(String, V2, bool)> {
     let row = crate::dialogs::sch::field_properties::selected_rows(s, id).into_iter().find(|row| row["name"].as_str() == Some(name))?;
     let at = |key: &str| row[key].as_i64().map(|nm| (nm / 100) as i32);
-    Some((row["text"].as_str()?.to_owned(), V2::new(at("x")?, at("y")?)))
+    let text = row["text"].as_str()?.to_owned();
+    let drawn = beside_text(s, id, name, &text);
+    let (point, above) = drawn.unwrap_or((V2::new(at("x")?, at("y")?), false));
+    Some((text, point, above))
+}
+
+fn beside_text(s: &State, id: Kiid, name: &str, shown: &str) -> Option<(V2, bool)> {
+    let symbol = s.sheets.as_ref()?.screen(s.schematic()?).items.iter().find_map(|item| match item {
+        SchItem::Symbol(symbol) if symbol.uuid == id => Some(symbol),
+        _ => None,
+    })?;
+    let field = symbol.fields.iter().find(|field| field.display_name() == name)?;
+    let bbox = symbol_field_bbox(symbol, field, shown);
+    let (a, b) = (bbox.origin(), bbox.end());
+    let (top, bottom) = (a.y.min(b.y), a.y.max(b.y));
+    let above = top / 2 + bottom / 2 < symbol.position.y;
+    Some((V2::new(a.x.min(b.x), if above { top } else { bottom }), above))
 }
 
 pub fn field(s: &mut State, name: &str) {
@@ -96,21 +116,21 @@ pub fn field(s: &mut State, name: &str) {
         _ => None,
     };
     match found {
-        Some((id, (value, at))) if s.ui.view == View::Schematic => open(s, Target::Field { id, name: name.to_owned() }, at, value),
+        Some((id, (value, at, above))) if s.ui.view == View::Schematic => open(s, Target::Field { id, name: name.to_owned() }, (at, above), value),
         _ => crate::dialogs::sch::field_properties::open_field(s, name),
     }
 }
 
 pub fn label(s: &mut State, call: Call, at: V2) {
     commit(s);
-    open(s, Target::Label(call), at, String::new());
+    open(s, Target::Label(call), (at, false), String::new());
 }
 
-fn open(s: &mut State, target: Target, at: V2, value: String) {
+fn open(s: &mut State, target: Target, (at, above): (V2, bool), value: String) {
     let mut input = TextEdit::new(value.clone());
     input.set_selection(0, value.len());
     input.focused = true;
-    s.tools.inplace.card = Some(Box::new(Card { target, at, input, was: value, error: None, focus: true }));
+    s.tools.inplace.card = Some(Box::new(Card { target, at, above, input, was: value, error: None, focus: true }));
 }
 
 pub(super) fn new_label(s: &mut State, class: bool, mut args: serde_json::Map<String, Value>, [kind, document]: [String; 2], at: V2, tx: &mut Tx) {
@@ -200,9 +220,9 @@ fn step(s: &mut State, forward: bool) {
         None => MAIN_FIELDS[0],
     };
     if commit(s)
-        && let Some((value, at)) = field_row(s, id, next)
+        && let Some((value, at, above)) = field_row(s, id, next)
     {
-        open(s, Target::Field { id, name: next.to_owned() }, at, value);
+        open(s, Target::Field { id, name: next.to_owned() }, (at, above), value);
     }
 }
 
@@ -322,9 +342,10 @@ pub fn view(s: &State) -> Option<El> {
     let [at_x, at_y] = super::screen(s, card.at);
     let [viewport_w, viewport_h] = s.canvases[canvas].viewport();
     let [left, top] = crate::shell::frame::canvas_origin(s, canvas);
-    let floor = viewport_h as f32 - crate::shell::frame::ABOVE_PALETTE - 120.0;
+    let floor = viewport_h as f32 - crate::shell::frame::ABOVE_PALETTE - CARD_H;
     let x = left + (at_x - 8.0).min(viewport_w as f32 - CARD_W - space::EDGE).max(space::EDGE);
-    let y = top + (at_y + 16.0).min(floor).max(space::EDGE);
+    let beside = if card.above && at_y - 8.0 - CARD_H >= space::EDGE { at_y - 8.0 - CARD_H } else { at_y + 8.0 };
+    let y = top + beside.min(floor).max(space::EDGE);
     Some(panel.pin(Some(x), Some(y), None, None))
 }
 
@@ -336,7 +357,7 @@ pub fn scene(s: &mut State, kind: &str) {
     }
     s.set_view(View::Schematic);
     if kind == "label" {
-        let at = super::world(s, [620.0, 360.0]);
+        let at = V2::new(1_500_000, 1_000_000);
         let document = crate::shell::palette::form::sheet_of(s).0;
         let call = Call { command: "label.add".into(), args: json!({ "document": document, "kind": "label", "at": [i64::from(at.x) * 100, i64::from(at.y) * 100] }) };
         label(s, call, at);
@@ -344,7 +365,7 @@ pub fn scene(s: &mut State, kind: &str) {
     }
     let symbol = s.schematic().zip(s.sheets.as_ref()).and_then(|(schematic, sheets)| {
         sheets.screen(schematic).items.iter().find_map(|item| match item {
-            kelvin_engine::sch::screen::SchItem::Symbol(symbol) => Some(symbol.uuid),
+            SchItem::Symbol(symbol) => Some(symbol.uuid),
             _ => None,
         })
     });
