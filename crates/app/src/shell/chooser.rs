@@ -259,14 +259,8 @@ fn ensure_loading(s: &mut State, kind: LibraryKind) {
     }
     if s.waker.is_none() {
         engine.libraries().load_all(kind);
-    } else if s.library_load.is_none() {
+    } else {
         super::library_load::start(s, super::library_load::Then::Search(kind));
-    }
-}
-
-pub(super) fn list_missing(s: &mut State) {
-    if let Some(kind) = s.chooser.as_ref().filter(|chooser| chooser.blocks.is_none() && chooser.unfold.is_none()).map(Chooser::kind) {
-        ensure_loading(s, kind);
     }
 }
 
