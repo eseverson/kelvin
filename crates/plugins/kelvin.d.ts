@@ -233,6 +233,7 @@ interface KelvinExport {
    * Defaults: drc, refill and view3d true, smd_only false, folder "fab/<house>" ("fab" for kicad). layers goes with house "kicad" only; that house ignores smd_only and view3d and returns no bom_lines, placements, problems or counts. In a preview the reply is only house and would_write.
    * Example: return kelvin.export.fab({house: "jlcpcb"})
    */
+  fab(options: { house?: "kicad"; all_versions: true; zip?: boolean; refill?: boolean; folder?: string }): { folder: string; versions: { version: string; folder: string }[]; shared_gerbers: boolean; warnings: string[]; files: { path: string; bytes: number }[]; files_more?: number; would_write?: string };
   fab(options: { house: "kicad"; drc?: boolean; refill?: boolean; folder?: string; layers?: string[] }): { house: string; folder: string; files: { path: string; bytes: number }[]; files_more?: number; ready: boolean; preflight: { check: string; status: string; detail: string }[]; next: string[]; would_write?: string };
   fab(options: { house: string; smd_only?: boolean; drc?: boolean; refill?: boolean; view3d?: boolean; folder?: string; layers?: string[] }): { house: string; folder: string; files: { path: string; bytes: number }[]; files_more?: number; bom_lines: number; placements: number; passed: number; warnings: number; failed: number; problems: { level: "warn" | "fail"; check: string; detail: string }[]; note?: string; ready: boolean; preflight: { check: string; status: string; detail: string }[]; next: string[]; would_write?: string };
   /**
@@ -1129,8 +1130,10 @@ declare namespace kelvin {
    * This call cannot be stopped while it runs.
    * Writes a fab package and returns its files and a preflight verdict: ready is true only when no preflight row failed.
    * folder defaults to "fab" for house "kicad" and to "fab/<house>" for a board house; drc and refill default to true, smd_only to false, layers to copper, paste, silk, mask and Edge.Cuts. A preview returns only house and would_write.
+   * all_versions: true writes factory files for the main version and every design variant, one folder or ZIP each (zip: true), with no preflight; folder defaults to "fab/versions".
    * Example: return kelvin.fab({folder: "fab"})
    */
+  function fab(options: { house?: "kicad"; all_versions: true; zip?: boolean; refill?: boolean; folder?: string }): { folder: string; versions: { version: string; folder: string }[]; shared_gerbers: boolean; warnings: string[]; files: { path: string; bytes: number }[]; files_more?: number; would_write?: string };
   function fab(options?: { house?: "kicad" | "jlcpcb" | "pcbway" | "oshpark"; folder?: string; layers?: string[]; refill?: boolean; drc?: boolean; smd_only?: boolean }): { house: string; folder: string; files: { path: string; bytes: number }[]; files_more?: number; ready: boolean; preflight: { check: string; status: string; detail: string }[]; next: string[]; would_write?: string };
 
   namespace fab {

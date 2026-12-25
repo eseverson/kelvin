@@ -373,7 +373,7 @@ pub enum Action {
     ExportVrml,
     GenerateGerbers,
     GenerateDrill,
-    GeneratePosition,
+    GeneratePosition, ExportAllVersions,
     GenerateD356,
     GenerateReport,
     GeneratePcbBom,
@@ -657,7 +657,7 @@ pub enum Action {
     WorkLikeKicad,
     WorkLikeKelvin,
     Command(&'static str),
-    Focus(super::lens::Lens), ToggleXray, Crosstalk,
+    Focus(super::lens::Lens), ToggleXray, Crosstalk, CompareVersions,
 }
 
 struct Row(Action, &'static str, &'static str, &'static str, Scope, &'static str);
@@ -673,7 +673,7 @@ const ROWS: &[Row] = &[
     Row(Action::ToggleSearch, "common.Interactive.search", "", "View", Scope::Board, "mod+g"),
     Row(Action::ToggleSearch, "common.Interactive.search", "", "View", Scope::Sheet, "mod+g"),
     Row(Action::ShowAllBoardLayers, "kelvin.Shell.showAllBoardLayers", "Show all layers", "View", Scope::Board, ""),
-    Row(Action::ToggleXray, "kelvin.View.xray", "X-ray: where the board loses voltage", "View", Scope::Board, ""), Row(Action::Crosstalk, "kelvin.Inspect.crosstalk", "Crosstalk between two selected traces", "Inspect", Scope::Board, ""), Row(Action::Focus(super::lens::Lens::PowerRails), "kelvin.Focus.powerRails", "Focus power rails", "View", Scope::Board, ""),
+    Row(Action::CompareVersions, "kelvin.View.compareVersions", "Compare versions", "View", Scope::Everywhere, ""), Row(Action::ToggleXray, "kelvin.View.xray", "X-ray: where the board loses voltage", "View", Scope::Board, ""), Row(Action::Crosstalk, "kelvin.Inspect.crosstalk", "Crosstalk between two selected traces", "Inspect", Scope::Board, ""), Row(Action::Focus(super::lens::Lens::PowerRails), "kelvin.Focus.powerRails", "Focus power rails", "View", Scope::Board, ""),
     Row(Action::Focus(super::lens::Lens::HighSpeedPairs), "kelvin.Focus.highSpeedPairs", "Focus high-speed pairs", "View", Scope::Board, ""),
     Row(Action::Focus(super::lens::Lens::UnroutedNets), "kelvin.Focus.unroutedNets", "Focus unrouted nets", "View", Scope::Board, ""),
     Row(Action::Focus(super::lens::Lens::Missing3dModels), "kelvin.Focus.missing3dModels", "Focus missing 3D models", "View", Scope::Board, ""),
@@ -1239,7 +1239,7 @@ const ROWS: &[Row] = &[
     Row(Action::GeneratePcbBom, "pcbnew.EditorControl.generateBOM", "", "Export", Scope::Board, ""),
     Row(Action::ExportGencad, "pcbnew.EditorControl.exportGenCAD", "", "Export", Scope::Board, ""),
     Row(Action::ExportCmp, "pcbnew.EditorControl.exportFootprintAssociations", "", "Export", Scope::Board, ""),
-    Row(Action::GeneratePosition, "pcbnew.EditorControl.generatePosFile", "", "Export", Scope::Board, ""),
+    Row(Action::GeneratePosition, "pcbnew.EditorControl.generatePosFile", "", "Export", Scope::Board, ""), Row(Action::ExportAllVersions, "kelvin.Export.allVersions", "Factory files for all versions", "Export", Scope::Board, ""),
     Row(Action::ExportIpc2581, "pcbnew.EditorControl.generateIPC2581File", "", "Export", Scope::Board, ""),
     Row(Action::ExportOdb, "pcbnew.EditorControl.generateODBPPFile", "", "Export", Scope::Board, ""),
     Row(Action::ExportStep, "pcbnew.EditorControl.exportSTEP", "", "Export", Scope::Board, ""),

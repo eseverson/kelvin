@@ -571,6 +571,20 @@ pub static QUERIES: &[QueryDef] = &[
         ],
         run: variants::variant_item,
     },
+    QueryDef {
+        name: "variant.compare",
+        effects: &[],
+        scope: ReadScope::Any,
+        title: "Compare design versions",
+        description: "Lists the parts that differ between two design variants: fitted or not, in the parts list or the \
+                      position file, and every field text. An empty name is the main version. only_in marks a difference \
+                      that only the schematic or only the board has: update the board from the schematic.",
+        args: &[
+            ArgDef::new("from", ArgKind::Text, "The version to compare from; empty for the main version.").default("\"\""),
+            ArgDef::new("to", ArgKind::Text, "The version to compare to.").required(),
+        ],
+        run: crate::core::variant_compare::variant_compare,
+    },
     super::pcb_select::SELECT_BOX,
     super::pcb_filter_selection::FILTER_SELECTION,
     super::pcb_select::SELECT_LASSO,

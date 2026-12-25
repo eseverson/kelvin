@@ -12,6 +12,7 @@ variant.set_description	describe what an assembly option is for
 variant.set_current	switch which build configuration is active|view the lite or full version
 variant.set_attribute	do not fit a component in one build|leave a part out of the BOM for one assembly option
 variant.set_field	different resistance value only in one build|per assembly option override of a part number
+variant.compare	what differs between two assembly options|compare the lite version with the full one
 zone.fill	repour all copper|recalculate every ground plane after edits
 zone.merge_filled	commit fills computed in the background
 symbol.place	drop a component from the library onto the sheet|insert a ground or supply symbol
