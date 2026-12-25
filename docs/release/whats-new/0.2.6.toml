@@ -40,7 +40,7 @@ view = "board"
 [[item]]
 id = "compare-versions"
 title = "Compare two versions"
-sentence = "See what changed between two versions of a board, marked on the schematic and the layout."
+sentence = "See which parts differ between two versions of one design, marked on the schematic and the layout. KiCad calls these versions variants."
 button = "Compare versions"
 action = "kelvin.View.compareVersions"
 

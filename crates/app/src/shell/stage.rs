@@ -249,7 +249,7 @@ impl State {
         }
     }
 
-    fn describe_selection(&self) -> Option<Selection> {
+    pub(super) fn describe_selection(&self) -> Option<Selection> {
         let engine = self.engine.as_ref()?;
         let shown = self.shown_selection();
         let first = *shown.first()?;

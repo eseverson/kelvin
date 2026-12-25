@@ -46,8 +46,12 @@ pub fn cell_key(name: &str) -> String {
     format!("prop-cell-{name}")
 }
 
+fn one_line(t: &str) -> String {
+    t.replace('\n', " ")
+}
+
 fn plain(t: &str, ink: Color) -> El {
-    text(t).font(ty::LABEL).color(ink).truncate().help_when_truncated(t)
+    text(one_line(t)).font(ty::LABEL).color(ink).truncate().help_when_truncated(t)
 }
 
 fn quiet(t: &str, help: &str, c: &Colors) -> El {
@@ -326,7 +330,7 @@ fn title(s: &State, sel: &Selection, c: &Colors) -> El {
         c,
         col().min_w(0.0)
             .shrink()
-            .child(row().gap(8.0).items_center().child(Cut::Middle.text(super::net_name::display_net(&sel.reference)).font(ty::BODY_STRONG).color(c.ink)).child(text(&sel.kind).font(ty::LABEL).color(c.ink_muted)))
+            .child(row().gap(8.0).items_center().child(Cut::Middle.text(one_line(&super::net_name::display_net(&sel.reference))).font(ty::BODY_STRONG).color(c.ink)).child(text(&sel.kind).font(ty::LABEL).color(c.ink_muted)))
             .children((!sel.value.is_empty()).then(|| Cut::Middle.text(&sel.value).font(ty::LABEL).color(c.ink_muted))),
         icon_button(c, "inspector-hide".into(), &icons::PANEL_HIDE, space::ROW_H, false)
             .label("Hide Inspector")
