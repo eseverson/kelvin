@@ -539,11 +539,7 @@ impl<'a> Commit<'a> {
         match self.design.lib_symbol(doc, name) {
             Some(existing) if *existing == symbol => Ok(()),
             Some(_) => Err(CommandError::Refused(format!("the document already has a different library symbol {name}"))),
-            None => {
-                self.design.swap_lib_symbol(doc, name, Some(symbol));
-                self.pickers.push(Picker::LibSymbol { doc, name: name.to_string(), other: None });
-                Ok(())
-            }
+            None => self.set_lib_symbol(doc, name, Some(symbol)),
         }
     }
 
@@ -981,7 +977,8 @@ pub(super) fn diff(design: &Design, project: Option<(&str, &ProjectFile)>, picke
 impl Commit<'_> {
     pub fn set_lib_symbol(&mut self, doc: DocId, name: &str, symbol: Option<LibSymbol>) -> Result<(), CommandError> {
         if self.design.lib_symbol(doc, name) != symbol.as_ref() {
-            if let Some(message) = crate::kicad11::refuse_in_kicad10_schematic(&[], symbol.as_ref(), || self.design.schematic_is_kicad11(doc)) {
+            let lost = symbol.as_ref().and_then(|symbol| crate::kicad11::refuse_lost_pad_maps(symbol, self.design.lib_symbol(doc, name)));
+            if let Some(message) = lost.or_else(|| crate::kicad11::refuse_in_kicad10_schematic(&[], symbol.as_ref(), || self.design.schematic_is_kicad11(doc))) {
                 return Err(CommandError::Refused(message.to_owned()));
             }
             let other = self.design.swap_lib_symbol(doc, name, symbol);

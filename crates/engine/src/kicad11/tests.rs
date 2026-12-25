@@ -320,21 +320,48 @@ fn pasting_a_line_with_an_end_shape_into_a_kicad_10_schematic_is_refused() {
 #[test]
 fn a_netlist_of_a_mapped_symbol_names_the_footprint_pads() {
     let pin = |number: &str, x: i32| format!(r#"(pin passive line (at {x} 0 0) (length 1.27) (name "P{number}") (number "{number}"))"#);
-    let source = format!(
-        r#"(kicad_sch (version 20261130) (generator "eeschema") (generator_version "11.0") (uuid "11111111-1111-1111-1111-111111111111") (paper "A4")
-(lib_symbols (symbol "L:Q" (property "Reference" "Q") (property "Value" "Q")
-(associated_footprints (footprint "F:P" (map "m"))) (pin_maps (pin_map "m" (entry "B" "1") (entry "C" "2")))
-(symbol "Q_1_1" {} {})))
-(symbol (lib_id "L:Q") (at 50.8 50.8 0) (unit 1) (uuid "22222222-2222-2222-2222-222222222222") (property "Reference" "Q1") (property "Value" "Q") (property "Footprint" "F:P")
-(instances (project "p" (path "/11111111-1111-1111-1111-111111111111" (reference "Q1") (unit 1))))))
-"#,
-        pin("B", -5),
-        pin("C", 5)
-    );
-    let file = folder("pin-map").join("p.kicad_sch");
-    std::fs::write(&file, source).unwrap();
-    let netlist = crate::sch::netlist::export_file(&file, crate::jobs::SchNetlistFormat::KicadXml, &[]).unwrap();
-    assert!(netlist.contains(r#"pin="1" pinfunction="PB_1""#) && !netlist.contains(r#"pin="B" pinfunction"#), "{netlist}");
+    let lib = |name: &str, value: &str, footprint: &str| {
+        format!(
+            r#"(symbol "L:{name}" (property "Reference" "Q") (property "Value" "{value}") (property "Footprint" "{footprint}")
+(associated_footprints (footprint "F:P" (map "m")) (footprint "F:Q" (map "n"))) (pin_maps (pin_map "m" (entry "B" "1") (entry "C" "2")) (pin_map "n" (entry "B" "3") (entry "C" "4")))
+(symbol "{name}_1_1" {} {}))"#,
+            pin("B", -5),
+            pin("C", 5)
+        )
+    };
+    let libs = format!("(lib_symbols {} {})", lib("Q", "Q", "F:P"), lib("R", "R2", "F:Q"));
+    let part = |path: &str, reference: &str, change: &str| {
+        format!(
+            r#"(symbol (lib_id "L:Q") (at 50.8 50.8 0) (unit 1) (uuid "22222222-2222-2222-2222-222222222222") (property "Reference" "{reference}") (property "Value" "Q") (property "Footprint" "F:P")
+(instances (project "p" (path "{path}" (reference "{reference}") (unit 1) (variant (name "Alt") {change})))))"#
+        )
+    };
+    let sheet = |uuid: &str, inside: &str| format!(r#"(kicad_sch (version 20261130) (generator "eeschema") (generator_version "11.0") (uuid "{uuid}") (paper "A4") {inside})"#);
+    let root_uuid = "11111111-1111-1111-1111-111111111111";
+    let sheet_uuid = "33333333-3333-3333-3333-333333333333";
+    let dir = folder("pin-map");
+    let on_root = part(&format!("/{root_uuid}"), "Q1", r#"(field (name "Footprint") (value "F:Q"))"#);
+    let on_child = part(&format!("/{root_uuid}/{sheet_uuid}"), "Q1", r#"(symbol_override "L:R")"#);
+    let child_box = format!(r#"(lib_symbols) (sheet (at 100 100) (size 20 20) (uuid "{sheet_uuid}") (property "Sheetname" "c") (property "Sheetfile" "child.kicad_sch"))"#);
+    std::fs::write(dir.join("root.kicad_sch"), sheet(root_uuid, &format!("{libs} {on_root}"))).unwrap();
+    std::fs::write(dir.join("top.kicad_sch"), sheet(root_uuid, &child_box)).unwrap();
+    std::fs::write(dir.join("child.kicad_sch"), sheet("44444444-4444-4444-4444-444444444444", &format!("{libs} {on_child}"))).unwrap();
+    use crate::jobs::SchNetlistFormat::{Allegro, KicadSexpr, KicadXml, OrcadPcb2};
+    let export = |file: &str, format, variant: &[String]| crate::sch::netlist::export_file(&dir.join(file), format, variant).unwrap();
+    let alt = ["Alt".to_owned()];
+    for (file, value) in [("root.kicad_sch", "Q"), ("top.kicad_sch", "R2")] {
+        let plain = export(file, KicadXml, &[]);
+        assert!(plain.contains(r#"pin="1" pinfunction="PB_1""#) && !plain.contains(r#"pin="B" pinfunction"#), "{plain}");
+        let xml = export(file, KicadXml, &alt);
+        assert!(xml.contains("<footprint>F:Q</footprint>") && xml.contains(&format!("<value>{value}</value>")), "{xml}");
+        assert!(xml.contains(r#"pin="3" pinfunction="PB_3""#), "{xml}");
+        let orcad = export(file, OrcadPcb2, &alt);
+        assert!(orcad.contains(&format!("F:Q  Q1 {value}\n")) && orcad.contains("(    3 "), "{orcad}");
+        let allegro = export(file, Allegro, &alt);
+        assert!(allegro.contains("f_q") && allegro.contains("Q1.3"), "{allegro}");
+        let board = export(file, KicadSexpr, &alt);
+        assert!(board.contains(r#"(pin "1")"#) && !board.contains(r#"(pin "3")"#), "{board}");
+    }
 }
 
 #[test]

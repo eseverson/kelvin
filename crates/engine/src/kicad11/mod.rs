@@ -7,7 +7,7 @@ mod tests;
 mod unseen;
 mod view;
 
-use crate::sch::lib_symbol::{LibItem, LibSymbol};
+use crate::sch::lib_symbol::{LibItem, LibSymbol, SymbolLib};
 use crate::sch::line_ending::has_endings;
 use crate::sch::screen::SchItem;
 use crate::pcb::shape::EdaShape;
@@ -15,8 +15,9 @@ use crate::pcb::zone::{Zone, ZoneFillMode};
 use crate::core::pcb_item::BoardItem;
 use crate::pcb::export::{Reporter, Severity};
 use crate::pcb::item::Drawing;
-use crate::sexpr::{FormatMode, ParseError};
+use crate::sexpr::{self, FormatMode, ParseError};
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 pub const SEXPR_BOARD_FILE_VERSION_11: i32 = 20261217;
 pub const SEXPR_SCHEMATIC_FILE_VERSION_11: i32 = 20261130;
@@ -184,6 +185,33 @@ pub(crate) fn refuse_in_kicad10_schematic(items: &[&SchItem], symbol: Option<&Li
         return None;
     };
     (!kicad11()).then_some(message)
+}
+
+pub(crate) fn mark_pad_maps<'a>(source: &str, symbols: impl Iterator<Item = &'a mut LibSymbol>) {
+    if !source.contains("(pin_maps") {
+        return;
+    }
+    let Ok(root) = sexpr::parse(source) else { return };
+    let mapped: HashSet<String> = root
+        .child("lib_symbols")
+        .unwrap_or(&root)
+        .children()
+        .filter(|list| list.name() == "symbol" && list.child("pin_maps").is_some())
+        .filter_map(|list| Some(list.atom(0)?.text().replace("{slash}", "/")))
+        .collect();
+    for symbol in symbols {
+        symbol.has_pad_maps.0 = mapped.contains(&symbol.lib_id.format());
+    }
+}
+
+pub(crate) fn refuse_lost_pad_maps(symbol: &LibSymbol, held: Option<&LibSymbol>) -> Option<&'static str> {
+    (symbol.has_pad_maps.0 && !held.is_some_and(|held| held.has_pad_maps.0)).then_some(
+        "This symbol has a KiCad 11 map of its pins to pads, which Kelvin cannot copy. Without it, pins would join the wrong pads. Add this symbol in KiCad 11 instead.",
+    )
+}
+
+pub(crate) fn refuse_in_kicad10_library(library: &SymbolLib, symbol: &LibSymbol) -> Option<&'static str> {
+    refuse_lost_pad_maps(symbol, library.symbol(&symbol.name)).or_else(|| refuse_in_kicad10_schematic(&[], Some(symbol), || library.kicad11.is_some()))
 }
 
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {

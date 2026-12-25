@@ -26,6 +26,7 @@ pub fn parse_symbol_lib(source: &str) -> Result<SymbolLib, SchError> {
     let Some(view) = View::of(source, Kind::SymbolLib).map_err(|error| parse_err(0, error.to_string()))? else { return parse_lib_text(source) };
     let mut lib = parse_lib_text(&view.text)?;
     lib.version = header_version(source).unwrap_or(lib.version);
+    crate::kicad11::mark_pad_maps(source, lib.symbols.iter_mut());
     let base = write_symbol_lib(&lib);
     lib.kicad11 = Some(Arc::new(view.origin(source, base)));
     Ok(lib)

@@ -112,14 +112,11 @@ impl<'n, 'a> XmlExporter<'n, 'a> {
     }
 
     fn text_in_variant(&self, symbol: &'a Symbol, field: &'a Field, sheet: usize) -> &'a str {
-        let schematic = self.n.design.schematic;
-        let current = schematic.variants.get_current_variant();
-        let variant = (self.kicad11() && !self.board && !current.is_empty()).then(|| symbol.instance(&self.n.design.sheets[sheet].path)?.variants.get(current)).flatten();
-        variant.and_then(|variant| variant.field(&field.display_name())).unwrap_or(&field.text.text)
+        if self.board { &field.text.text } else { self.n.text_in_variant(symbol, field, sheet) }
     }
 
     fn field_in_variant(&self, symbol: &'a Symbol, id: FieldId, sheet: usize) -> &'a str {
-        symbol.fields.iter().find(|field| field.id == id).map_or("", |field| self.text_in_variant(symbol, field, sheet))
+        if self.board { super::base::field_text(symbol, id) } else { self.n.field_in_variant(symbol, id, sheet) }
     }
 
     fn add_symbol_fields(&self, node: &mut XNode, s: SymbolRef<'a>, sheet: usize) {
@@ -709,7 +706,7 @@ impl<'n, 'a> XmlExporter<'n, 'a> {
                 });
                 let pin = graph.item(node.0).pin.as_ref().expect("a pin item has pin data");
                 let item = graph.item(node.0);
-                let pad = self.n.pad_name(item.screen, d.symbol(item.screen, item.index), node.1, pin.number.clone());
+                let pad = self.n.pad_name(item.screen, d.symbol(item.screen, item.index), node.1, pin.number.clone(), self.board);
                 let numbers = expand_stacked_pin_notation(&pad).0;
                 let mut pin_type = pin_type_token(pin.electrical).to_string();
                 if record.has_no_connect && (record.nodes.len() == 1 || all_stacked) {

@@ -149,7 +149,7 @@ pub fn plan_import(library: &PartLibrary, prepared: Prepared, options: ImportOpt
                 }
             }
             if changed {
-                writes.push(library.footprint_write(&shared, &footprint_name));
+                writes.push(library.footprint_write(&shared, &footprint_name)?);
             }
             shared
         }
@@ -157,7 +157,7 @@ pub fn plan_import(library: &PartLibrary, prepared: Prepared, options: ImportOpt
             if let Some(model) = model {
                 attach(library, &mut drawn, model, &mut writes)?;
             }
-            writes.push(library.footprint_write(&drawn, &footprint_name));
+            writes.push(library.footprint_write(&drawn, &footprint_name)?);
             drawn
         }
     };

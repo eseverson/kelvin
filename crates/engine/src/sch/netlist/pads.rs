@@ -19,7 +19,7 @@ impl Netlist<'_> {
                 }
                 let mut footprint = wx_trim(&self.footprint(s, sheet)).replace(' ', "_");
                 if footprint.is_empty() {
-                    footprint = wx_trim(&self.design.symbol_value(s.0, s.2, sheet).replace(' ', "_")).to_string();
+                    footprint = wx_trim(&self.value(s, sheet).replace(' ', "_")).to_string();
                 }
                 out.push_str(&format!("{:<16} {footprint}\n", self.reference(s, sheet)));
             }
