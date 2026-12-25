@@ -105,7 +105,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("parts-imported", |s| chooser_online::scene(s, "C900001", false, true)),
     ("parts-imported-footprint", |s| chooser_online::scene(s, "C900002", true, true)),
     ("parts-imported-3d", stage::parts_imported_3d),
-    ("parts-waiting", chooser_online::waiting_scene),
+    ("parts-waiting", chooser_online::waiting_scene), ("part-zip", |s| super::import_sheet::part_zip::scene(s, false)), ("part-zip-placing", |s| super::import_sheet::part_zip::scene(s, true)), ("palette-lcsc", chooser_online::palette_scene),
     ("parts-search", |s| chooser_online::scene(s, "AMS1117-3.3", false, true)),
     ("parts-offline", |s| chooser_online::scene(s, "C7777777", false, true)),
     ("parts-search-dark", stage::parts_search_dark),
