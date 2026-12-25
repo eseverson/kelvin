@@ -57,6 +57,10 @@ Items snap to the active grid. Press `N` and `Shift+N` to switch to the next and
 - **Flip sides:** Press `F` (**Change Side / Flip**) to move the selection to the opposite side of the board.
 - **Constrain angles:** Turn on **Preferences > PCB Editor > Editing Options > Constrain actions to H, V, 45 degrees** to constrain moves. While drawing, press `Shift+Space` to cycle the line mode.
 
+### Edit a footprint, pad, track or via
+
+Press `E` or double-click. The **Properties** panel opens with the common value ready to type: width for a track, diameter for a via, size for a pad, position for a footprint. `Enter` saves, `Tab` moves on. Press `E` again, or choose **Properties** in the right-click menu, for the full window.
+
 ## Route
 
 Choose **Route** in the tool strip, or press `X` for a single track or `6` for a differential pair. Click a pad or track end to start, click to place corners, and press `End` to finish. Kelvin runs KiCad's push-and-shove router.

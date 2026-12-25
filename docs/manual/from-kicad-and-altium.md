@@ -14,7 +14,7 @@ Kelvin opens KiCad 10 files as they are (`.kicad_pro`, `.kicad_sch`, `.kicad_pcb
 | Schematic Editor, PCB Editor, Footprint Editor, Symbol Editor, Gerber Viewer, 3D Viewer | The **Schematic**, **Board**, **Footprint**, **Symbol**, **Gerber**, and **3D** views inside one window. Open two side by side with [split view](window.md#split-view) |
 | Toolbars at the left, right, and top | The tool strip at the bottom of the canvas. Each editor's **Toolbars** page in **Preferences** customizes it |
 | Appearance panel (layers, objects, nets) | The left sidebar of the **Board** view (`Alt+L` shows or hides it) |
-| Properties panel | **Properties** (`Alt+I`), or press `E` on a selection for its properties dialog |
+| Properties panel | **Properties** (`Alt+I`), or press `E` on a selection. On a track, via, pad or footprint a second `E` opens the full window |
 | DRC and ERC dialogs | The **Checks** panel on the right (`Alt+C`). See [Checks](checks.md) |
 | Python scripting console | **Console** in the bottom panel of the **Board** view, and **Tools > Scripting Console** |
 | Plugin and Content Manager | Run **Plugin and Content Manager** from the command palette. Built-in plugins in the palette include Part Import, Fab Bundle, Interactive Assembly BOM, Panelizer, Via Stitching, and Open in Blender |

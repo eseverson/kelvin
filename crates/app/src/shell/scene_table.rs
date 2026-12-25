@@ -1027,7 +1027,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
         s.ui.pcbnew.pcb_display_origin_invert_x_axis = true;
         inspector::scene(s, "via", false);
     }),
-    ("inspect-track", |s| inspector::scene(s, "track", false)),
+    ("inspect-track", |s| inspector::scene(s, "track", false)), ("inplace-value", |s| tools::inplace_scene(s, "value")), ("inplace-footprint-field", |s| tools::inplace_scene(s, "footprint-field")), ("inplace-label", |s| tools::inplace_scene(s, "label")), ("inplace-track", |s| tools::inplace_scene(s, "track")), ("inplace-pad", |s| tools::inplace_scene(s, "pad")), ("inplace-footprint", |s| tools::inplace_scene(s, "footprint")), ("inplace-value-dark", |s| stage::dark(s, |s| tools::inplace_scene(s, "value"))), ("inplace-track-dark", |s| stage::dark(s, |s| tools::inplace_scene(s, "track"))),
     ("inspect-track-edit", |s| inspector::scene(s, "track", true)),
     ("inspect-via", |s| inspector::scene(s, "via", false)),
     ("inspect-via-edit", |s| inspector::scene(s, "via", true)),

@@ -35,7 +35,7 @@ pub const WIDTH: f32 = 272.0;
 const NAME_WIDTH: f32 = 76.0;
 const SWATCH: f32 = 12.0;
 const SWITCH_W: f32 = 26.0;
-const FIELD: &str = "inspector-field";
+pub(crate) const FIELD: &str = "inspector-field";
 
 pub fn row_key(name: &str) -> String {
     format!("prop-{name}")
@@ -113,6 +113,9 @@ fn value(s: &State, p: &Property, ink: Color, c: &Colors) -> El {
 }
 
 fn field_keys(s: &mut State, name: &str, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if matches!(&ev.key, Key::Text(t) if t == "e") && s.ui.inspect.field.text == s.ui.inspect.original && super::tools::inplace::pressed_again(s, tx) {
+        return true;
+    }
     match ev.key {
         Key::Enter => {
             if s.commit_edit(tx) {

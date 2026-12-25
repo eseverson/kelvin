@@ -14,7 +14,7 @@ mod marker;
 use self::marker::marker_at;
 pub mod hover;
 mod cursors;
-pub mod edit_keys;
+pub mod edit_keys; pub mod inplace;
 mod block;
 pub(crate) mod board;
 mod clarify;
@@ -166,7 +166,7 @@ pub struct Tools {
     pair_picker: Option<pair_card::Side>,
     pair_names: Vec<rune::TextEdit>,
     break_ask: Option<break_card::BreakAsk>,
-    via_card: Option<&'static str>,
+    via_card: Option<&'static str>, inplace: inplace::InPlace,
     via_nets: Option<via_net_card::ViaNets>,
     autoroute_card: Option<autoroute_card::AutorouteCard>,
     autoroute_run: Option<route::AutorouteRun>,
@@ -480,7 +480,7 @@ pub fn moving(s: &State) -> bool {
 }
 
 fn on_tool_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
-    if rotate_card::on_key(s, ev, tx) || size_card::on_key(s, ev, tx) {
+    if inplace::on_key(s, ev, tx) || rotate_card::on_key(s, ev, tx) || size_card::on_key(s, ev, tx) {
         return true;
     }
     if pair_card::on_key(s, ev, tx) {
@@ -1160,7 +1160,7 @@ fn settle_extension_snaps(s: &mut State, tx: &mut Tx) -> bool {
 }
 
 pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
-    size_card::poll(s, tx);
+    size_card::poll(s, tx); inplace::poll(s, tx);
     rotate_card::poll(s, tx);
     let routed = route::take_moved(s);
     route::keep_warm(s);
@@ -1252,7 +1252,7 @@ pub fn layer(s: &State) -> Vec<El> {
     out.extend(break_card::view(s));
     out.extend(super::layers_panel::presets::view(s));
     out.extend(via_card::view(s));
-    out.extend(via_net_card::view(s));
+    out.extend(via_net_card::view(s).into_iter().chain(inplace::view(s)));
     out
 }
 
@@ -1261,7 +1261,7 @@ pub use smart_guides::{alignment_scene as guides_scene, gap_scene as gap_guides_
 mod stage;
 pub use stage::{group_properties_scene, sheet_scene_at, table_properties_scene};
 
-pub use {break_card::scene as break_scene, pair_card::scene as pair_scene, rotate_card::scene as rotate_scene, size_card::scene as sizes_scene, via_net_card::scene as via_nets_scene};
+pub use {inplace::scene as inplace_scene, break_card::scene as break_scene, pair_card::scene as pair_scene, rotate_card::scene as rotate_scene, size_card::scene as sizes_scene, via_net_card::scene as via_nets_scene};
 pub(crate) use rotate_card::{cancel as cancel_rotate, swallows as rotate_swallows};
 
 pub fn via_scene(s: &mut State) {
