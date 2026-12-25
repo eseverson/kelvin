@@ -892,7 +892,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("about", palette::about::scene),
     ("about-version", palette::about::scene_version),
     ("about-license", palette::about::scene_license), ("whats-new-row", whats_new::scene), ("whats-new-list", whats_new::scene_list), ("whats-new-help", whats_new::scene_help), ("whats-new-search", whats_new::scene_search), ("whats-new-unavailable", whats_new::scene_unavailable), ("report-form", palette::report::scenes::form), ("report-facts", palette::report::scenes::facts), ("report-drafting", palette::report::scenes::drafting), ("report-draft", palette::report::scenes::draft), ("report-draft-manual", palette::report::scenes::draft_manual), ("report-draft-no-gh", palette::report::scenes::draft_no_gh), ("report-confirm", palette::report::scenes::confirm), ("report-confirm-browser", palette::report::scenes::confirm_browser), ("report-filed", palette::report::scenes::filed), ("report-failed", palette::report::scenes::failed), ("report-unknown", palette::report::scenes::unknown), ("report-quarantined", palette::report::scenes::quarantined),
-    ("hotkeys", palette::hotkeys::scene),
+    ("hotkeys", palette::hotkeys::scene), ("shortcut-second-key", sequence::scene), ("preferences-shortcuts-altium", sequence::scene_settings),
     ("hotkey-differs", palette::hotkeys::scene_differs),
     ("hotkeys-conflict", palette::hotkeys::scene_conflict),
     ("hotkeys-capture", palette::hotkeys::scene_capture),

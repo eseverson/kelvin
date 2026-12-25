@@ -3,10 +3,9 @@ mod chord;
 mod dispatch;
 mod import;
 mod lookup;
-mod scope;
+mod scope; pub(super) mod sets;
 pub(super) mod differs;
-mod platform;
-pub mod editor;
+mod platform; pub mod editor;
 use std::collections::HashMap;
 use kelvin_engine::action::{BoundAction, find_action};
 use rune::{KeyPlatform, Keybind};
@@ -155,7 +154,7 @@ pub enum Action {
     StopAgent,
     KeepAgentRun,
     UndoAgentRun,
-    SwitchKeymap,
+    SwitchKeymap, PreviousKeymap,
     RunDrc,
     InspectClearance,
     InspectConstraints,
@@ -959,7 +958,7 @@ const ROWS: &[Row] = &[
     Row(Action::StopAgent, "kelvin.Agent.stop", "Stop the agent", "Agent", Scope::Everywhere, "mod+period"),
     Row(Action::KeepAgentRun, "kelvin.Agent.keepRun", "Keep the agent's run", "Agent", Scope::Everywhere, "mod+shift+enter"),
     Row(Action::UndoAgentRun, "kelvin.Agent.undoRun", "Undo the agent's run", "Agent", Scope::Everywhere, "mod+shift+backspace"),
-    Row(Action::SwitchKeymap, "kelvin.Shell.keymap", "Switch between Kelvin and KiCad keys", "General", Scope::Everywhere, "alt+k"),
+    Row(Action::PreviousKeymap, "kelvin.Shell.previousKeymap", "Go back to the previous shortcut set", "General", Scope::Everywhere, ""), Row(Action::SwitchKeymap, "kelvin.Shell.keymap", "Switch between Kelvin and KiCad keys", "General", Scope::Everywhere, "alt+k"),
     Row(Action::RunDrc, "pcbnew.DRCTool.runDRC", "", "Inspect", Scope::Everywhere, ""),
     Row(Action::InspectClearance, "pcbnew.InspectionTool.InspectClearance", "", "Inspect", Scope::Board, ""),
     Row(Action::InspectConstraints, "pcbnew.InspectionTool.InspectConstraints", "", "Inspect", Scope::Board, ""),
@@ -1435,6 +1434,7 @@ pub struct Keymap {
     pub binds: Vec<Binding>,
     user: Vec<BoundAction<'static>>,
     by_chord: HashMap<String, Vec<KeyHit>>,
+    pub pending: Option<rune::Chord>, pub previous: Option<Preset>,
 }
 #[cfg(test)]
 mod tests;
