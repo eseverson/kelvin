@@ -39,7 +39,6 @@ pub(super) fn parse_root_sheet(source: &str) -> Result<(Screen, Option<SchError>
     let unread = read_into(&tree, None, None, true, &mut screen)?;
     if let Some(view) = view {
         keep_origin(&mut screen, view, source);
-        crate::sch::variant_override::apply(&mut screen, source);
     }
     Ok((screen, unread))
 }
@@ -59,6 +58,7 @@ fn keep_origin(screen: &mut Screen, view: View, source: &str) {
     }
     let base = write_schematic(screen);
     screen.kicad11 = Some(Arc::new(view.origin(source, base)));
+    crate::sch::variant_override::apply(screen, source);
 }
 
 pub(super) fn parse_sub_sheet(source: &str) -> (Screen, Option<SchError>) {

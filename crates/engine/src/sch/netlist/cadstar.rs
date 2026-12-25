@@ -17,7 +17,7 @@ impl Netlist<'_> {
                 if footprint.is_empty() {
                     footprint = "$noname".to_string();
                 }
-                let value = self.design.symbol_value(s.0, s.2, sheet).replace(' ', "_");
+                let value = self.value(s, sheet).replace(' ', "_");
                 out.push_str(&format!(".ADD_COM     {}     \"{value}\"     \"{footprint}\"\n", self.reference(s, sheet)));
             }
         }

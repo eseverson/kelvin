@@ -341,7 +341,7 @@ pub fn plan_archive(library: &PartLibrary, archive: &Archive, pick: &Pick) -> Re
             if *format != Format::KiCad {
                 notes.push("the footprint is converted from another format; check the pads against the datasheet".to_string());
             }
-            let write = library.footprint_write(&footprint, &name);
+            let write = library.footprint_write(&footprint, &name)?;
             match std::fs::read_to_string(&write.path) {
                 Ok(held) if without_ids(&held).eq(without_ids(&String::from_utf8_lossy(&write.bytes))) => {}
                 Ok(_) if !pick.replace => taken.push(format!("footprint {name}")),
@@ -470,6 +470,25 @@ mod tests {
         let held = std::fs::read(library.footprint_dir().join("X.kicad_mod")).unwrap();
         assert!(matches!(import_archive(&library, &second, &Pick::default()), Err(PartError::Taken(_))));
         assert_eq!(std::fs::read(library.footprint_dir().join("X.kicad_mod")).unwrap(), held);
+
+        let new_shapes = r#"(kicad_symbol_lib (version 20261130) (generator "kicad_symbol_editor") (generator_version "11.0")
+(symbol "E" (property "Reference" "U") (property "Value" "E") (symbol "E_0_1" (ellipse (center 0 0) (major_radius 2) (minor_radius 1) (rotation_angle 0) (stroke (width 0.1) (type default)) (fill (type none))))))
+"#;
+        let eleven = parse_archive(&zip(&[("e.kicad_sym", new_shapes)])).unwrap();
+        let refused = import_archive(&library, &eleven, &Pick::default()).expect_err("KiCad 10 could not open the library").to_string();
+        assert!(refused.contains("cannot hold ellipses") && !library.symbol_file().exists(), "{refused}");
+        let ellipse = r#"(fp_ellipse (center 0 0) (major_radius 2) (minor_radius 1) (rotation_angle 0) (stroke (width 0.1) (type solid)) (fill no) (layer "F.SilkS")) (pad"#;
+        let drawn = footprint("Y", "0").replace("20241229", "20261217").replacen("(pad", ellipse, 1);
+        let refused = import_archive(&library, &parse_archive(&zip(&[("y.kicad_mod", &drawn)])).unwrap(), &Pick::default()).expect_err("KiCad 10 could not open the footprint").to_string();
+        assert!(refused.contains("cannot hold ellipses") && !library.footprint_dir().join("Y.kicad_mod").exists(), "{refused}");
+        let remote = dir.join("remote.kicad_sym");
+        let downloaded = crate::remote_provider::symbol_import::load_remote_symbol_from_payload(new_shapes.as_bytes(), "E").unwrap();
+        let refused = crate::remote_provider::symbol_import::save_remote_symbol_to_library(&remote, downloaded).expect_err("KiCad 10 could not open the library");
+        assert!(refused.message().contains("cannot hold ellipses") && !remote.exists(), "{refused}");
+        std::fs::write(library.symbol_file(), new_shapes.replace(r#""E""#, r#""F""#).replace("E_0_1", "F_0_1")).unwrap();
+        import_archive(&library, &eleven, &Pick::default()).unwrap();
+        let held = std::fs::read_to_string(library.symbol_file()).unwrap();
+        assert!(held.contains("(version 20261130)") && held.matches("(ellipse").count() == 2, "{held}");
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

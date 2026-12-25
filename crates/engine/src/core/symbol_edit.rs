@@ -451,7 +451,7 @@ fn lib_symbol_add(commit: &mut Commit, args: &Args) -> Result<(), CommandError> 
     for mut symbol in parsed.symbols {
         let lib = commit.design().lib(doc);
         symbol.name = unique_name(lib, &symbol.name);
-        files::add_copy(commit, doc, args.text("library"), symbol);
+        files::add_copy(commit, doc, args.text("library"), symbol)?;
     }
     Ok(())
 }

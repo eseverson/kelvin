@@ -7,7 +7,7 @@ mod tests;
 mod unseen;
 mod view;
 
-use crate::sch::lib_symbol::{LibItem, LibSymbol};
+use crate::sch::lib_symbol::{LibItem, LibSymbol, SymbolLib};
 use crate::sch::line_ending::has_endings;
 use crate::sch::screen::SchItem;
 use crate::pcb::shape::EdaShape;
@@ -184,6 +184,10 @@ pub(crate) fn refuse_in_kicad10_schematic(items: &[&SchItem], symbol: Option<&Li
         return None;
     };
     (!kicad11()).then_some(message)
+}
+
+pub(crate) fn refuse_in_kicad10_library(library: &SymbolLib, symbol: &LibSymbol) -> Option<&'static str> {
+    refuse_in_kicad10_schematic(&[], Some(symbol), || library.kicad11.is_some())
 }
 
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {

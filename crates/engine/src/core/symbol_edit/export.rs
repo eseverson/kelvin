@@ -53,6 +53,7 @@ fn schematic_export_symbols(commit: &mut Commit, args: &Args) -> Result<(), Comm
     let (lib_symbols, symbol_map) = used_library_symbols(commit, filter);
     let mut append = false;
     for (key, lib_symbol) in &lib_symbols {
+        super::files::fits_library(commit.design().lib(target_doc), lib_symbol)?;
         save_symbol(commit, target_doc, lib_symbol.clone(), target);
         if args.bool("update_links") {
             let id = LibId { lib_nickname: target.to_string(), item_name: key.1.clone() };
