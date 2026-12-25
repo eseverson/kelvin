@@ -148,7 +148,13 @@ fn shown_widths(s: &State, c: &Colors, found: &Value) -> Vec<El> {
         out.push(parts::field_row(text(name).font(ty::LABEL).color(c.ink_muted), text(size).font(ty::FIGURE).color(c.ink), false).justify_between().min_h(space::FIELD_H));
     }
     for layer in found["skipped"].as_array().into_iter().flatten() {
-        out.push(muted(c, format!("No width on {}: it has no plane next to it.", layer["layer"].as_str().unwrap_or_default())).help(layer["reason"].as_str().unwrap_or_default().to_owned()));
+        let name = layer["layer"].as_str().unwrap_or_default();
+        let words = if layer["width"].is_number() {
+            format!("No width on {name}: it needs {} mm, under the board's smallest track. Lower that in Board Setup.", mm(&layer["width"]))
+        } else {
+            format!("No width on {name}: it has no plane next to it.")
+        };
+        out.push(muted(c, words).help(layer["reason"].as_str().unwrap_or_default().to_owned()));
     }
     if found["stackup_from_board"] == false {
         out.push(muted(c, format!("This board has no layer stack, so Kelvin assumes FR4, {} mm thick. Pick your board maker's stack if you know it:", found["thickness_mm"])));
