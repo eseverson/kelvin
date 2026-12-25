@@ -26,6 +26,7 @@ const SCENE_REACH_NM: i32 = 4_000_000;
 #[derive(Default)]
 pub struct SignalPick {
     nets: Vec<i32>,
+    rule: Option<String>,
     open: bool,
     signal: Option<&'static str>,
     ohms: TextEdit,
@@ -126,10 +127,12 @@ pub(super) fn follow(s: &mut State) {
     let seen = s.engine.as_ref().map(|engine| engine.revision());
     if nets != s.signal.nets {
         s.signal = Default::default();
+        s.signal.rule = current(s, &nets);
         s.signal.nets = nets;
         s.signal.seen = seen;
     } else if seen != s.signal.seen && !tools::gesture_active(s) {
         s.signal.seen = seen;
+        s.signal.rule = current(s, &nets);
         preview(s);
     }
 }
@@ -143,7 +146,6 @@ fn apply(s: &mut State) {
     let Some(args) = args(s) else { return };
     s.engine_call(Call { command: "board.set_signal_type".into(), args });
     (s.signal.open, s.signal.signal, s.signal.stackup, s.signal.preview) = (false, None, None, None);
-    s.checks.signals.open = false;
     signals::refresh(s);
 }
 
@@ -265,7 +267,7 @@ pub(super) fn section(s: &State) -> Option<El> {
     }
     let c = &s.theme.c;
     let shown: Vec<String> = names(s, &s.signal.nets).iter().map(|name| display_net(name.trim_start_matches('/'))).collect();
-    let now = current(s, &s.signal.nets);
+    let now = s.signal.rule.as_ref();
     let head = row().items_center().gap(step::S1)
         .child(parts::section_heading(c, "Signal type"))
         .child(el().grow(1.0))
@@ -292,7 +294,7 @@ fn pick_routed(s: &mut State) {
 
 pub(super) fn while_routing(s: &State) -> El {
     let button = chrome::button(&s.theme.kit, "signal-route", "Signal Type\u{2026}", Weight::Secondary).help("Stops routing, selects the net and sets what it carries");
-    row().pt(step::S1).child(button.on_press(pick_routed))
+    row().py(step::S1).child(button.on_press(pick_routed))
 }
 
 pub fn scene(s: &mut State, open: Option<&'static str>) {

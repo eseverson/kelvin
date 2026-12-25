@@ -12,7 +12,7 @@ use crate::pcb::layer::{PcbLayerId, B_CU};
 use crate::pcb::net_settings::NetSettings;
 use crate::pcb::netclass;
 use crate::pcb::setup::{Stackup, StackupItemType};
-use crate::pcb::signal_marks::signal_marks;
+use crate::pcb::signal_marks::{mm, signal_marks};
 use crate::project::project_file::ProjectFile;
 
 use super::args::{ArgDef, ArgKind, Args};
@@ -302,7 +302,7 @@ fn set(commit: &mut Commit, args: &Args) -> Result<(), CommandError> {
 
 fn marks(engine: &Engine, _: &Args) -> Result<Value, CommandError> {
     let (board, _) = board_of(engine)?;
-    let found = signal_marks(board, engine.project.as_ref().map(|project| &project.file));
+    let found = signal_marks(board, engine.project.as_ref().map(|project| &project.file), mm);
     let rows: Vec<Value> = found
         .marks
         .iter()

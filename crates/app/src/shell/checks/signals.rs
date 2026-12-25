@@ -7,7 +7,7 @@ use rune::{Color, Cursor, El, col, el, row, text};
 
 use super::{panel_kit, severity_mark};
 use super::super::chrome::scrolled;
-use super::super::model::Severity;
+use super::super::model::{Severity, Units, length_text};
 use super::super::{State, View};
 use crate::theme::{Colors, step, text as ty};
 
@@ -18,7 +18,7 @@ pub struct Signals {
     pub open: bool,
     pub found: Marks,
     selected: Option<usize>,
-    seen: Option<u64>,
+    seen: Option<(u64, Units)>,
     job: Option<Receiver<Marks>>,
 }
 
@@ -46,8 +46,9 @@ pub(in crate::shell) fn close(s: &mut State) {
 
 pub(in crate::shell) fn refresh(s: &mut State) {
     let Some(engine) = s.engine.as_ref() else { return };
-    let revision = engine.revision();
-    if s.checks.signals.seen == Some(revision) || s.checks.signals.job.is_some() {
+    let units = s.doc.cursor.units;
+    let seen = Some((engine.revision(), units));
+    if s.checks.signals.seen == seen || s.checks.signals.job.is_some() {
         return;
     }
     let Some((_, board)) = engine.design().board.as_ref() else { return };
@@ -56,19 +57,19 @@ pub(in crate::shell) fn refresh(s: &mut State) {
     let waker = s.waker.clone();
     let (send, receive) = channel();
     kelvin_engine::threads::run_on_thread_or_here("kelvin-signals", move || {
-        let _ = send.send(signal_marks(&board, project.as_ref()));
+        let _ = send.send(signal_marks(&board, project.as_ref(), |nm| length_text(nm as i64, units)));
         if let Some(waker) = waker {
             waker();
         }
     });
-    s.checks.signals.seen = Some(revision);
+    s.checks.signals.seen = seen;
     s.checks.signals.job = Some(receive);
 }
 
 pub(in crate::shell) fn settle(s: &mut State) {
     let Some(engine) = s.engine.as_ref() else { return };
     let Some(board) = s.board() else { return };
-    let found = signal_marks(board, engine.project.as_ref().map(|project| &project.file));
+    let found = signal_marks(board, engine.project.as_ref().map(|project| &project.file), |nm| length_text(nm as i64, s.doc.cursor.units));
     s.checks.signals.job = None;
     take(s, found);
 }

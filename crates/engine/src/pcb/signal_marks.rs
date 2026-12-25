@@ -169,9 +169,9 @@ fn path(track: &Track) -> (Vec<[f64; 2]>, f64) {
     (points.collect(), length)
 }
 
-fn mm(nm: f64) -> String {
+pub fn mm(nm: f64) -> String {
     let text = format!("{:.3}", nm / 1e6);
-    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+    format!("{} mm", text.trim_end_matches('0').trim_end_matches('.'))
 }
 
 fn overlap(p: Line, q: Line) -> Option<(f64, f64, [f64; 2])> {
@@ -223,7 +223,7 @@ fn wanted<'a>(board: &Board, settings: &'a BoardDesignSettings, classes: &NetSet
         .collect()
 }
 
-pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
+pub fn signal_marks(board: &Board, project: Option<&ProjectFile>, length_text: impl Fn(f64) -> String) -> Marks {
     let settings = BoardDesignSettings::load(project, board);
     let classes = NetSettings::load(project, &board.legacy);
     let wanted = wanted(board, &settings, &classes);
@@ -280,12 +280,12 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
             };
             let neck = width < target && length <= NECK && (near_pad(track.start) || near_pad(track.end));
             if !neck {
-                push(MarkKind::Width, middle, format!("{} is {} mm wide, not {} mm", name(track.net), mm(width), mm(target)), format!("On {layer}, {} mm of track. {ohms} ohm needs {} mm here.", mm(length), mm(target)));
+                push(MarkKind::Width, middle, format!("{} is {} wide, not {}", name(track.net), length_text(width), length_text(target)), format!("On {layer}, {} of track. {ohms} ohm needs {} here.", length_text(length), length_text(target)));
             }
         }
         if let Some((gap, place)) = gap_at(want, entry, track, &tracks) {
             let target = f64::from(entry.diff_pair_gap);
-            push(MarkKind::Gap, at(place), format!("{} and its pair are {} mm apart, not {} mm", name(track.net), mm(gap), mm(target)), format!("On {layer}. {ohms} ohm needs a gap of {} mm.", mm(target)));
+            push(MarkKind::Gap, at(place), format!("{} and its pair are {} apart, not {}", name(track.net), length_text(gap), length_text(target)), format!("On {layer}. {ohms} ohm needs a gap of {}.", length_text(target)));
         }
         let references = [entry.top_reference_layer, entry.bottom_reference_layer];
         for reference in references.into_iter().filter(|&layer| layer != UNDEFINED_LAYER) {
@@ -309,7 +309,7 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
                     let middle = run[run.len() / 2];
                     let inside = plane.outlines.iter().any(|fill| fill.holds(middle[0], middle[1]));
                     let why = if inside { format!("There is a gap in the plane on {under}.") } else { format!("The plane on {under} does not reach here.") };
-                    push(MarkKind::NoPlane, at(middle), format!("{} has no solid plane under {} mm", name(track.net), mm(gap)), why);
+                    push(MarkKind::NoPlane, at(middle), format!("{} has no solid plane under {}", name(track.net), length_text(gap)), why);
                 }
                 run.clear();
             }
