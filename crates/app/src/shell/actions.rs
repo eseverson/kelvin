@@ -68,7 +68,9 @@ impl State {
             Action::Properties => {
                 let dialog = self.doc.selection.as_ref().and_then(|selection| selection.actions.iter().copied().find(|action| action.is_properties_dialog()));
                 if let Some(action) = dialog {
-                    self.item_action(action);
+                    if !tools::inplace::properties(self, action) {
+                        self.item_action(action);
+                    }
                 } else if !self.shown_selection().is_empty() {
                     dock::set_open(self, dock::Side::Right, true, dock::Via::Key);
                     self.ui.focus_properties = true;
