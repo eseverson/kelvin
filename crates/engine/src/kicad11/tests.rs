@@ -315,3 +315,30 @@ fn a_netlist_of_a_mapped_symbol_names_the_footprint_pads() {
     let netlist = crate::sch::netlist::export_file(&file, crate::jobs::SchNetlistFormat::KicadXml, &[]).unwrap();
     assert!(netlist.contains(r#"pin="1" pinfunction="PB_1""#) && !netlist.contains(r#"pin="B" pinfunction"#), "{netlist}");
 }
+
+#[test]
+fn a_scaled_footprint_shows_scaled_and_saves_an_edit_back_in_its_own_units() {
+    let source = r#"(kicad_pcb (version 20261031) (generator "pcbnew") (generator_version "11.0")
+(general (thickness 1.6)) (paper "A4")
+(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+(setup (pad_to_mask_clearance 0))
+(footprint "a:b" (layer "F.Cu") (uuid "11111111-1111-1111-1111-111111111111")
+(transform (translate 100 50) (rotate 90) (scale 2 0.5))
+(fp_circle (center 0 0) (end 1 0) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Cu") (uuid "22222222-2222-2222-2222-222222222222"))
+(pad "1" smd rect (at 1 2 90) (size 1 0.4) (layers "F.Cu") (uuid "33333333-3333-3333-3333-333333333333"))
+)
+)
+"#;
+    let mut board = crate::pcb::parse_board(source).expect("the board opens");
+    let pad = &mut board.footprints[0].pads[0];
+    assert_eq!((pad.pos.x, pad.pos.y), (101_000_000, 48_000_000));
+    let size = pad.padstack.copper_layer(F_CU).shape.size;
+    assert_eq!((size.x, size.y), (2_000_000, 200_000));
+    pad.pos.x += 1_000_000;
+    pad.padstack.set_size(crate::geom::V2::new(4_000_000, 400_000), F_CU);
+    let written = crate::pcb::write_board(&board);
+    let flat = written.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("(scale 2 0.5)"), "{flat}");
+    assert!(flat.contains("(at 1 4 90) (size 2 0.8)"), "{flat}");
+    assert!(flat.contains("(fp_circle (center 0 0) (end 1 0)"), "{flat}");
+}

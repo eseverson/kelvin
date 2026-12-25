@@ -426,7 +426,7 @@ pub(crate) fn collect_edges(board: &ExprBoard, max_error: i32) -> Vec<Edge> {
     for (f, fp) in (0..).zip(pcb.footprints.iter()) {
         for (p, pad) in (0..).zip(fp.pads.iter()) {
             let item = ItemId::Pad { footprint: f, pad: p };
-            if pad.attribute == PadAttrib::Npth && has_hole(pcb, item) && pad.padstack.drill.size.x != pad.padstack.drill.size.y {
+            if pcb.kicad11.is_none() && pad.attribute == PadAttrib::Npth && has_hole(pcb, item) && pad.padstack.drill.size.x != pad.padstack.drill.size.y {
                 let mut parts: Vec<(Shape, PcbLayerId)> = subshapes(&board.effective_shape(item, EDGE_CUTS)).into_iter().map(|subshape| (subshape, EDGE_CUTS)).collect();
                 if let Some(hole) = board.effective_hole_shape(item) {
                     parts.push((Shape::Segment(hole), EDGE_CUTS));

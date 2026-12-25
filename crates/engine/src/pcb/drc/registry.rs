@@ -68,7 +68,7 @@ pub const PROVIDERS: &[ProviderEntry] = &[
     ProviderEntry {
         name: "footprint_checks",
         run: Some(footprint_checks::run),
-        codes: &[FootprintTypeMismatch, PadThWithNoHole, Padstack, PadstackInvalid, ShortingItems, Footprint],
+        codes: &[FootprintTypeMismatch, PadThWithNoHole, Padstack, PadstackInvalid, ShortingItems, Footprint, FootprintScaledWithPads],
         phase: Some("Checking footprints..."),
     },
     ProviderEntry {

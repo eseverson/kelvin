@@ -1,5 +1,7 @@
 mod bold;
 mod merge;
+mod scaled;
+mod untouched;
 #[cfg(test)]
 mod tests;
 mod unseen;
@@ -29,6 +31,7 @@ pub struct Origin {
     base: String,
     bold: bool,
     unseen: Vec<Unseen>,
+    scaled: Vec<String>,
 }
 
 // Forced by KiCad: on Windows it writes CRLF, and Kelvin's text writer turns each newline of its own output into CRLF.
@@ -42,6 +45,7 @@ pub(crate) struct View {
     renamed: String,
     bold: bool,
     unseen: Vec<Unseen>,
+    scaled: Vec<String>,
 }
 
 impl View {
@@ -58,17 +62,22 @@ impl View {
             text = bold::bake(&text, kind);
         }
         let unseen = unseen::collect(&view::tree(&renamed)?, kind, version);
-        Ok(Some(View { text, kind, renamed, bold, unseen }))
+        let scaled = view::scaled_footprints(&view::tree(source)?);
+        Ok(Some(View { text, kind, renamed, bold, unseen, scaled }))
     }
 
     pub(crate) fn origin(self, source: &str, base: String) -> Origin {
-        Origin { kind: self.kind, original: lf(source), renamed: self.renamed, base, bold: self.bold, unseen: self.unseen }
+        Origin { kind: self.kind, original: lf(source), renamed: self.renamed, base, bold: self.bold, unseen: self.unseen, scaled: self.scaled }
     }
 }
 
 impl Origin {
     pub fn unseen(&self) -> &[Unseen] {
         &self.unseen
+    }
+
+    pub(crate) fn is_scaled(&self, footprint: &str) -> bool {
+        self.scaled.iter().any(|uuid| uuid == footprint)
     }
 
     pub(crate) fn original(&self) -> &str {
@@ -93,14 +102,14 @@ impl Origin {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ViewError {
     Syntax(ParseError),
-    ScaledFootprint,
+    ScaledFootprint(&'static str),
 }
 
 impl std::fmt::Display for ViewError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ViewError::Syntax(error) => write!(f, "syntax error: {error}"),
-            ViewError::ScaledFootprint => write!(f, "this KiCad 11 file has a scaled footprint, which Kelvin cannot open yet"),
+            ViewError::ScaledFootprint(what) => write!(f, "this KiCad 11 file has a scaled footprint with {what}, which Kelvin cannot open yet. Unscale that footprint in KiCad 11 to open the file."),
         }
     }
 }
