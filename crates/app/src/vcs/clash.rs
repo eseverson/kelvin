@@ -184,10 +184,10 @@ impl State {
     }
 }
 
-pub fn header(s: &State, compare: &Compare, k: &Kit, lead: f32) -> El {
+pub fn header(s: &State, mode: Mode, k: &Kit, lead: f32) -> El {
     let c = &s.theme.c;
     let modes = pill(c).px(4.0).child(
-        SegmentedControl::new(&MODE_NAMES, MODES.iter().position(|&mode| mode == compare.mode))
+        SegmentedControl::new(&MODE_NAMES, MODES.iter().position(|&known| known == mode))
             .label("View")
             .fit()
             .on_pick(|s: &mut State, index, _| s.compare_set_mode(MODES[index]))
@@ -252,7 +252,7 @@ pub fn card(s: &State, compare: &Compare, clashes: &Clashes, k: &Kit, width: f32
         .clip_rounded(radius::PANEL)
         .child(
             col()
-                .p(PAD)
+                .px(PAD).py(PAD)
                 .gap(8.0)
                 .child(text(format!("{} of {}", clashes.at + 1, clashes.list.len())).font(ty::MICRO).color(c.ink_muted))
                 .child(text(now.summary.clone()).font(ty::BODY_STRONG).color(c.ink).wrap())
@@ -262,7 +262,7 @@ pub fn card(s: &State, compare: &Compare, clashes: &Clashes, k: &Kit, width: f32
         .child(el().h(0.5).w_full().fill(c.rule))
         .child(crate::shell::chrome::scrolled(col().key("clash-list").py(4.0).max_h(280.0).children(rows)))
         .child(el().h(0.5).w_full().fill(c.rule))
-        .child(col().p(PAD).gap(8.0).child(all).child(join))
+        .child(col().px(PAD).py(PAD).gap(8.0).child(all).child(join))
 }
 
 pub fn ring(s: &State, compare: &Compare) -> Option<El> {

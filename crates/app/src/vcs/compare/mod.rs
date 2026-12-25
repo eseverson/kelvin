@@ -351,7 +351,7 @@ impl State {
         true
     }
 
-    fn compare_show_page(&mut self, index: usize) {
+    pub(super) fn compare_show_page(&mut self, index: usize) {
         let Some(compare) = self.vcs.compare.as_mut() else { return };
         let Some(loaded) = compare.loaded.as_mut() else { return };
         if index == compare.page || index >= loaded.pages.len() {
@@ -390,7 +390,7 @@ impl State {
         self.compare_follow();
     }
 
-    fn compare_follow(&mut self) {
+    pub(super) fn compare_follow(&mut self) {
         let (center, scale) = (self.canvases[CHANGES].center, self.canvases[CHANGES].points_per_nm);
         for slot in [BEFORE, AFTER] {
             self.canvases[slot].jump_to((center, scale));

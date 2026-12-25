@@ -702,7 +702,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> Option<El> {
         .children(compare.clash.is_none().then(|| panel(s, compare, &k, height, size[0])))
         .child(el().key("compare-drag").pin(Some(0.0), Some(0.0), Some(0.0), None).h(crate::shell::frame::BAR_H).window_drag())
         .child(match compare.clash {
-            Some(_) => super::super::clash::header(s, compare, &k, lead),
+            Some(_) => super::super::clash::header(s, compare.mode, &k, lead),
             None => header(s, compare, &k, lead, size[0]),
         })
         .children(super::super::clash::ring(s, compare))

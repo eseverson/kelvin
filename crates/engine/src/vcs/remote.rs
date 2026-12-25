@@ -43,7 +43,7 @@ impl PullResult {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PullOutcome {
     pub result: PullResult,
     pub message: String,
@@ -59,7 +59,7 @@ impl PullOutcome {
     }
 
     pub(super) fn failed(result: PullResult, message: impl Into<String>) -> PullOutcome {
-        PullOutcome { result, message: message.into(), fetched: Vec::new() }
+        PullOutcome { message: message.into(), ..PullOutcome::new(result) }
     }
 }
 
