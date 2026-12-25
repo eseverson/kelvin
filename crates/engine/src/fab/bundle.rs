@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::jobs::Job;
-use crate::pcb::zone_fill::is_refused_zone_warning;
+use crate::pcb::zone_fill::{fill_board_zones, is_refused_zone_warning, kept_zone_warning, FillReport};
+use crate::pcb::board_cache::{parse_cached, BoardCache};
 use crate::pcb::export::jobs::JobOutcome;
 use crate::pcb::export::{archive, DateTime, Reporter, Severity};
 use crate::pcb::board::Board;
@@ -88,13 +89,40 @@ fn entries(path: &Path) -> Result<Vec<String>, FabError> {
 
 type Exported = (Vec<(String, Vec<u8>)>, Vec<Check>);
 
-fn export(options: &Options, board: &Board, stem: &str) -> Result<Exported, FabError> {
+struct Refilled {
+    board: Board,
+    report: FillReport,
+}
+
+fn refill(options: &Options, board: &Board) -> Refilled {
+    let mut filled = board.clone();
+    let report = fill_board_zones(&mut filled, &options.board);
+    Refilled { board: filled, report }
+}
+
+fn board_for_plot(path: &Path, refilled: &Refilled) -> Option<BoardCache> {
+    if refilled.report.rules_error.is_some() {
+        return None;
+    }
+    let cache = BoardCache::default();
+    parse_cached(Some(&cache), path, || Ok::<_, FabError>((refilled.board.clone(), true))).ok()?;
+    cache.keep_a_copy(false);
+    Some(cache)
+}
+
+fn export(options: &Options, board: &Board, stem: &str, refilled: Option<&Refilled>) -> Result<Exported, FabError> {
     let staging = Staging::create(options.out.join(format!(".fab-staging-{}", std::process::id())))?;
     let layers = options.house.layers(board.enabled_layers);
-    let gerbers = options.house.gerber_job(&options.board, &layers, staging.path(), options.check_zones);
+    let mut gerbers = options.house.gerber_job(&options.board, &layers, staging.path(), options.check_zones);
+    let mut refused = Vec::new();
+    if let Some((refilled, cache)) = refilled.and_then(|refilled| Some((refilled, board_for_plot(&options.board, refilled)?))) {
+        gerbers.plot.check_zones_before_plot = false;
+        gerbers.base.board_cache = Some(cache);
+        refused.extend(refilled.report.refused.iter().map(|&zone| kept_zone_warning(&refilled.board, zone)));
+    }
     let plotted = crate::pcb::plot::jobs::run(&Job::ExportPcbGerbers(gerbers));
-    let refused = plotted.iter().flat_map(|outcome| &outcome.reporter.messages).filter(|(_, message)| is_refused_zone_warning(message));
-    let refused: Vec<Check> = refused.map(|(_, message)| Check::new(Level::Warn, "Zone not filled", message.clone())).collect();
+    refused.extend(plotted.iter().flat_map(|outcome| &outcome.reporter.messages).map(|(_, message)| message.clone()));
+    let refused: Vec<Check> = refused.into_iter().filter(|message| is_refused_zone_warning(message)).map(|message| Check::new(Level::Warn, "Zone not filled", message)).collect();
     ran(plotted, "Gerber")?;
     let drill = options.house.drill_job(&options.board, staging.path());
     ran(crate::pcb::export::jobs::run(&Job::ExportPcbDrill(drill)), "drill")?;
@@ -113,13 +141,13 @@ fn export(options: &Options, board: &Board, stem: &str) -> Result<Exported, FabE
     Ok((files, refused))
 }
 
-fn design_rules(options: &Options, board: &Board) -> (Vec<Check>, Vec<Cliff>) {
-    let mut checked = board.clone();
-    let refusal = if options.check_zones { crate::pcb::zone_fill::fill_board_zones(&mut checked, &options.board).rules_refusal("the zones were not refilled") } else { None };
-    let mut checks = drc_checks(options.house, &options.board, &checked);
+fn design_rules(options: &Options, board: &Board, refilled: Option<&Refilled>) -> (Vec<Check>, Vec<Cliff>) {
+    let checked = refilled.map_or(board, |refilled| &refilled.board);
+    let refusal = refilled.and_then(|refilled| refilled.report.rules_refusal("the zones were not refilled"));
+    let mut checks = drc_checks(options.house, &options.board, checked);
     checks.extend(refusal.map(|message| Check::new(Level::Fail, "Zone fill", message)));
-    checks.extend(super::advice::advice_checks(&checked));
-    (checks, super::cliffs::spacing(options.house, &options.board, &checked))
+    checks.extend(super::advice::advice_checks(checked));
+    (checks, super::cliffs::spacing(options.house, &options.board, checked))
 }
 
 pub fn digest(bytes: &[u8]) -> String {
@@ -189,7 +217,11 @@ pub fn build(options: &Options) -> Result<Bundle, FabError> {
     refuse_unread(&board)?;
     let stem = options.board.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
     directory(&options.out)?;
-    let (files, design_rules) = rayon::join(|| export(&options, &board, &stem), || options.drc.then(|| design_rules(&options, &board)));
+    let refilled = (options.drc && options.check_zones).then(|| refill(&options, &board));
+    let (files, design_rules) = rayon::join(
+        || export(&options, &board, &stem, refilled.as_ref()),
+        || options.drc.then(|| design_rules(&options, &board, refilled.as_ref())),
+    );
     let (files, not_filled) = files?;
 
     let gerber_directory = options.out.join("gerbers");
