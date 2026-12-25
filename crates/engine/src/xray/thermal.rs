@@ -1,6 +1,7 @@
 use faer::linalg::solvers::Solve;
 use faer::sparse::linalg::solvers::Llt;
 use faer::sparse::{SparseColMat, Triplet};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::geom::vector2d::{V2, V2D};
@@ -137,7 +138,7 @@ fn merged(mut spans: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 fn plate(board: &Board, setup: &Setup, options: &ThermalOptions, dc: &DcResult) -> Plate {
     let error = 20_000;
     let layers = board.enabled_layers.cu_stack();
-    let copper: Vec<_> = layers.iter().map(|&layer| all_copper(board, layer, error)).collect();
+    let copper: Vec<_> = layers.par_iter().with_min_len(layers.len().div_ceil(4)).map(|&layer| all_copper(board, layer, error)).collect();
     let (_, outline) = board_polygon_outlines(board, true);
     let bounds = if outline.outline_count() > 0 {
         outline.bbox(0)
