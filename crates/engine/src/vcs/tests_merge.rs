@@ -87,3 +87,59 @@ fn a_conflicted_board_file_is_merged_from_the_three_stages_of_the_index() {
     assert_eq!((merge.both_modified, merge.they_modified_we_deleted, merge.we_modified_they_deleted), (set(&[1]), set(&[2]), set(&[3])));
     assert!(matches!(repo.pcb_merge("missing.kicad_pcb"), Err(PcbMergeError::NotFound(_))));
 }
+
+#[test]
+fn a_pull_keeps_both_peoples_work_and_changes_nothing_until_clashes_are_answered() {
+    let text = |number: u32, words: &str, at: &str| {
+        format!("\t(gr_text \"{words}\"\n\t\t(at {at} 0)\n\t\t(layer \"F.SilkS\")\n\t\t(uuid \"00000000-0000-4000-8000-{number:012}\")\n\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1 1)\n\t\t\t\t(thickness 0.15)\n\t\t\t)\n\t\t)\n\t)\n")
+    };
+    let file = |items: &[String]| board(&format!("\n{}", items.concat()));
+    let temp = Temp::new();
+    let (repo, work, other) = super::tests::tracked(&temp);
+    let commit = |dir: &std::path::Path, contents: String| {
+        write(dir, "b.kicad_pcb", &contents);
+        write(dir, "c.kicad_pcb", &contents);
+        git_in(dir, &["add", "b.kicad_pcb", "c.kicad_pcb"]);
+        git_in(dir, &["commit", "-q", "-m", "board"]);
+    };
+    commit(&work, file(&[text(1, "one", "1 1"), text(2, "two", "2 2")]));
+    git_in(&work, &["push", "-q", "origin", "main"]);
+    git_in(&other, &["pull", "-q", "origin", "main"]);
+    commit(&other, file(&[text(1, "theirs", "1 1"), text(2, "two", "9 9"), text(3, "new from them", "3 3")]));
+    git_in(&other, &["push", "-q", "origin", "main"]);
+    let mine = file(&[text(1, "ours", "1 1"), text(2, "two, ours", "2 2"), text(4, "new from us", "4 4")]);
+    commit(&work, mine.clone());
+    let head = git_in(&work, &["rev-parse", "HEAD"]);
+    let limit = std::time::Duration::from_secs(300);
+
+    git_in(&work, &["checkout", "-q", "-b", "side", "HEAD~1"]);
+    write(&work, "side.txt", "staged");
+    git_in(&work, &["add", "side.txt"]);
+    git_in(&work, &["commit", "-q", "-m", "side"]);
+    git_in(&work, &["checkout", "-q", "main"]);
+    git_in(&work, &["merge", "-q", "--no-ff", "--no-commit", "side"]);
+    assert_eq!(repo.pull(limit).result, PullResult::DirtyWorkdir);
+    assert_eq!(git_in(&work, &["status", "--porcelain"]).trim(), "A  side.txt");
+    git_in(&work, &["merge", "--abort"]);
+
+    let asked = repo.pull(limit);
+    assert_eq!(asked.result, PullResult::Conflict);
+    assert_eq!(asked.clashes.iter().map(|(_, clash)| clash.id.clone()).collect::<Vec<_>>(), [uuid(1).to_string(), uuid(1).to_string()]);
+    assert_eq!(git_in(&work, &["rev-parse", "HEAD"]), head);
+    assert_eq!(git_in(&work, &["status", "--porcelain"]), "");
+    assert_eq!(std::fs::read_to_string(work.join("b.kicad_pcb")).unwrap(), mine);
+
+    let ids: Vec<_> = asked.clashes.iter().map(|(file, clash)| crate::core::clash_json(file, clash)["id"].as_str().unwrap().to_owned()).collect();
+    let take = crate::core::take_of(Some(&serde_json::json!({ &ids[0]: "theirs", &ids[1]: "ours" }))).unwrap();
+    let joined = repo.pull_taking(limit, &take);
+    assert_eq!(joined.result, PullResult::Success, "{}", joined.message);
+    let written = std::fs::read_to_string(work.join("b.kicad_pcb")).unwrap();
+    for held in ["\"theirs\"", "\"two, ours\"", "(at 9 9 0)", "new from them", "new from us"] {
+        assert!(written.contains(held), "{held} is missing from {written}");
+    }
+    assert!(!written.contains("\"ours\""));
+    let second = std::fs::read_to_string(work.join("c.kicad_pcb")).unwrap();
+    assert!(second.contains("\"ours\"") && !second.contains("\"theirs\""), "{second}");
+    assert_eq!(parse(&written).drawings.len(), 4);
+    assert_eq!(git_in(&work, &["rev-list", "--parents", "-n", "1", "HEAD"]).split_whitespace().count(), 3);
+}

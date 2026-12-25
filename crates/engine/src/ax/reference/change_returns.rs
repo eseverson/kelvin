@@ -36,7 +36,7 @@ macro_rules! git_read {
 
 macro_rules! git_outcome {
     () => {
-        git!("{result,success,message,fetched:[{branch,total,commits:[{hash,first_line,author,date_text}]}],head,reloaded?:true}")
+        git!("{result,success,message,fetched:[{branch,total,commits:[{hash,first_line,author,date_text}]}],head,clashes?:[{id,file,name,summary,ours,theirs,ours_at,theirs_at}],theirs_rev?,new_errors?:string[],reloaded?:true}")
     };
 }
 
