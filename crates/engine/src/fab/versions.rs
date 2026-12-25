@@ -217,7 +217,7 @@ fn read_all(directory: &Path) -> Result<Files, FabError> {
 }
 
 fn without_dates(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes).lines().filter(|line| !line.contains("CreationDate") && !line.starts_with("G04 Created by")).collect::<Vec<_>>().join("\n")
+    String::from_utf8_lossy(bytes).lines().filter(|line| !line.contains("CreationDate") && !line.starts_with("G04 Created by") && !line.starts_with("; DRILL file")).collect::<Vec<_>>().join("\n")
 }
 
 fn same_gerbers(a: &Files, b: &Files) -> bool {
@@ -324,4 +324,18 @@ pub fn produce(request: &Request) -> Result<Produced, FabError> {
     }
     files.push(("versions.txt".to_owned(), listing.into_bytes()));
     Ok(Produced { files, versions, shared_gerbers })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_versions_never_share_a_folder() {
+        let mut taken: Vec<String> = Vec::new();
+        for name in [MAIN, "main", "gerbers", "a/b", "a:b", "..", "CON"] {
+            taken.push(folder_name(name, &taken));
+        }
+        assert_eq!(taken, ["Main", "main 2", "gerbers 2", "a_b", "a_b 2", "Version", "_CON"]);
+    }
 }

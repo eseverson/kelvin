@@ -87,4 +87,9 @@ pub(super) mod scenes {
         s.set_view(View::Board);
         s.export_all_versions();
     }
+
+    pub fn run(s: &mut State) {
+        open(s);
+        crate::shell::palette::form::apply(s);
+    }
 }

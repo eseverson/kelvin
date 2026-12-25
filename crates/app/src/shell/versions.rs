@@ -6,7 +6,7 @@ use kelvin_engine::fab::versions::{self, MAIN};
 use kelvin_engine::geom::V2;
 use kelvin_engine::kiid::Kiid;
 use rune::{Cursor, El, col, el, row, text};
-use rune_kit::{ControlSize, Select, SelectAppearance};
+use rune_kit::{Select, SelectAppearance};
 
 use super::chrome::{Weight, button_caps, icon_button, scrolled};
 use super::{BOARD, SHEET, State, View, dock};
@@ -77,7 +77,7 @@ impl State {
         self.show_versions(to);
     }
 
-    pub(super) fn show_versions(&mut self, to: String) {
+    pub fn show_versions(&mut self, to: String) {
         if !self.versions.open {
             if !matches!(self.ui.view, View::Board | View::Schematic) {
                 self.set_view(if self.sheets.is_some() { View::Schematic } else { View::Board });
@@ -94,12 +94,13 @@ impl State {
         self.refresh_versions();
     }
 
-    pub(super) fn close_versions(&mut self) {
+    pub fn close_versions(&mut self) {
         if !self.versions.open {
             return;
         }
         let restore = !self.versions.checks_were_open;
         *self.versions = VersionsState::default();
+        self.focus_on_items(Vec::new());
         if restore && dock::checks_open(self) {
             dock::toggle_checks(self);
         }
@@ -288,7 +289,7 @@ pub(super) fn panel(s: &State, width: f32, height: f32) -> El {
                 .on_press(move |s: &mut State| s.show_part(&reference)),
         );
     }
-    let export = button_caps(&s.theme.kit, c, "versions-export", "Factory files for all versions", None, Weight::Secondary).on_press(|s: &mut State| s.export_all_versions());
+    let export = button_caps(&s.theme.kit, c, "versions-export", "Factory files for all versions", Vec::new(), Weight::Secondary).on_press(|s: &mut State| s.export_all_versions());
     col()
         .key("versions-panel")
         .w(width)
@@ -318,6 +319,11 @@ pub(super) mod scenes {
     pub fn board_dark(s: &mut State) {
         s.show_appearance_of_app(Appearance::Cold);
         open(s, View::Board);
+    }
+
+    pub fn zoom(s: &mut State) {
+        open(s, View::Board);
+        s.show_part("R1");
     }
 
     pub fn schematic(s: &mut State) {

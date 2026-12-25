@@ -186,6 +186,11 @@ fn merged(found: Found) -> Option<Part> {
             part.changes.push(Change { what: what.clone(), from, to, only });
         }
     }
+    part.changes.sort_by_key(|change| match &change.what {
+        What::Fitted => 0,
+        What::Field(name) if name == "Value" => 1,
+        _ => 2,
+    });
     (!part.changes.is_empty()).then_some(part)
 }
 
