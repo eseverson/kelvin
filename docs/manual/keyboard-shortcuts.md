@@ -187,6 +187,7 @@ How to read the tables:
 | Discard the previewed routes | `Ctrl+Backspace` | `⌘⌫` |
 | Update PCB from Schematic... | `F8` | `F8` |
 | Measure Tool | `Ctrl+Shift+M` | `⇧⌘M` |
+| Find similar | `Ctrl+Shift+I` | `⇧⌘I` |
 | Select All Unconnected Footprints | `O` | `O` |
 | Grab Nearest Unconnected Footprints | `Shift+O` | `⇧O` |
 | Sketch Tracks | `K` | `K` |
@@ -250,6 +251,7 @@ How to read the tables:
 | Select/Expand Connection | `Ctrl+4` | `⌘4` |
 | Select Node | `Alt+3` | `⌥3` |
 | Repeat Last Item | `Insert` | `F1` |
+| Find similar | `Ctrl+Shift+I` | `⇧⌘I` |
 | Copy the selected circuit with its board layout | `Ctrl+Alt+C` | `⌥⌘C` |
 | Find and Replace | `Ctrl+Alt+F` | `⌥⌘F` |
 | Find Next Marker | `Ctrl+Shift+F3` | `⇧⌘F3` |
