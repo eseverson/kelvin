@@ -1934,7 +1934,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("vcs-changes", crate::vcs::scenes::changes),
     ("vcs-ready", crate::vcs::scenes::ready),
     ("vcs-clean", crate::vcs::scenes::clean),
-    ("vcs-amend", crate::vcs::scenes::amend), ("vcs-pull-first", crate::vcs::scenes::pull_first), ("vcs-clash", crate::vcs::scenes::pull_clash), ("vcs-force-push", crate::vcs::scenes::force_push),
+    ("vcs-amend", crate::vcs::scenes::amend), ("vcs-pull-first", crate::vcs::scenes::pull_first), ("vcs-clash", crate::vcs::scenes::pull_clash), ("vcs-clash-joined", crate::vcs::scenes::pull_joined), ("vcs-force-push", crate::vcs::scenes::force_push),
     ("vcs-branches", crate::vcs::scenes::branches),
     ("vcs-branches-chosen", crate::vcs::scenes::branches_chosen),
     ("vcs-history-selected", crate::vcs::scenes::history_selected),

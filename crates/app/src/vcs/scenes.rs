@@ -7,6 +7,7 @@ use rune::TextEdit;
 use serde_json::{Value, json};
 
 use super::Section;
+use super::clash::Keep;
 use super::compare::{Draft, End, Mode, Tab};
 use crate::shell::{State, View};
 use kelvin_engine::vcs::diff::Status;
@@ -164,6 +165,12 @@ pub fn pull_clash(s: &mut State) {
     moved(&work, [0.0, 3.0]);
     git(&work, &["commit", "-q", "-am", "Move the connectors down"]);
     s.vcs_run("vcs.pull", json!({}), "Pulling");
+}
+
+pub fn pull_joined(s: &mut State) {
+    pull_clash(s);
+    s.clash_keep_all(Keep::Theirs);
+    s.clash_join();
 }
 
 pub fn dirty(s: &mut State) {
