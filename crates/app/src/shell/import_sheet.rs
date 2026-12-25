@@ -2,6 +2,8 @@ use kelvin_engine::core::Call;
 use serde_json::json;
 
 use super::{State, View, tools};
+
+pub(super) mod part_zip;
 use crate::shell::feedback::Kind;
 
 impl State {
@@ -36,6 +38,9 @@ impl State {
             }
             return;
         };
+        if extension.eq_ignore_ascii_case("zip") {
+            return part_zip::dropped(self, file);
+        }
         match (self.ui.view, extension) {
             (_, "kicad_pro") => crate::project_manager::open(self, file, false),
             (_, "kicad_pcb" | "kicad_sch") if self.engine.is_none() => crate::project_manager::open(self, file, false),
