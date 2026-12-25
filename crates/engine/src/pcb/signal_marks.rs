@@ -14,6 +14,7 @@ use super::item_bbox::pad_bbox;
 use super::layer::{PcbLayerId, UNDEFINED_LAYER};
 use super::length_delay::tuning_profiles::{DelayProfileTrackPropagationEntry, ProfileType, TuningProfile};
 use super::net_settings::NetSettings;
+use super::pad::Pad;
 use super::track::{BoardTrack, Track};
 use super::zone::Zone;
 
@@ -193,6 +194,12 @@ fn overlap(p: Line, q: Line) -> Option<(f64, f64, [f64; 2])> {
     Some((to - from, across, lerp(p.a, p.b, (from + to) / 2.0 / length)))
 }
 
+struct Hole<'a> {
+    at: [f64; 2],
+    reach: f64,
+    pad: Option<&'a Pad>,
+}
+
 struct Wanted<'a> {
     profile: &'a TuningProfile,
     partner: Option<i32>,
@@ -234,13 +241,13 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
         })
         .collect();
     let mut planes: HashMap<PcbLayerId, Plane> = HashMap::new();
-    let mut holes: HashMap<i32, Vec<([f64; 2], f64)>> = HashMap::new();
+    let mut holes: HashMap<i32, Vec<Hole>> = HashMap::new();
     let mut pads: HashMap<i32, Vec<([f64; 2], [f64; 2])>> = HashMap::new();
     for track in &board.tracks {
         if let BoardTrack::Via(via) = track
             && wanted.contains_key(&via.net)
         {
-            holes.entry(via.net).or_default().push((point(via.pos), f64::from(via.width(via.top_layer())) / 2.0 + HOLE_REACH));
+            holes.entry(via.net).or_default().push(Hole { at: point(via.pos), reach: f64::from(via.width(via.top_layer())) / 2.0 + HOLE_REACH, pad: None });
         }
     }
     for pad in board.footprints.iter().flat_map(|footprint| &footprint.pads).filter(|pad| wanted.contains_key(&pad.net)) {
@@ -248,7 +255,7 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
         let (lo, hi) = (V2::new(bounds.left(), bounds.top()), V2::new(bounds.right(), bounds.bottom()));
         pads.entry(pad.net).or_default().push((point(lo), point(hi)));
         let middle = lerp(point(lo), point(hi), 0.5);
-        holes.entry(pad.net).or_default().push((middle, distance(point(lo), point(hi)) / 2.0 + HOLE_REACH));
+        holes.entry(pad.net).or_default().push(Hole { at: middle, reach: distance(point(lo), point(hi)) / 2.0 + HOLE_REACH, pad: Some(pad) });
     }
     let name = |net: i32| unescape_string(board.net_name(net).trim_start_matches('/'));
     let mut marks = Vec::new();
@@ -287,11 +294,11 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
                 push(MarkKind::NoPlane, middle, format!("{} has no plane under it", name(track.net)), format!("{under} holds no copper zone, so there is no plane below this {layer} track."));
                 continue;
             }
-            let near: Vec<([f64; 2], f64)> = [Some(track.net), want.partner].into_iter().flatten().filter_map(|net| holes.get(&net)).flatten().copied().collect();
+            let near: Vec<&Hole> = [Some(track.net), want.partner].into_iter().flatten().filter_map(|net| holes.get(&net)).flatten().filter(|hole| hole.pad.is_none_or(|pad| pad.is_on_layer(reference))).collect();
             let step = length / (points.len() - 1).max(1) as f64;
             let mut run: Vec<[f64; 2]> = Vec::new();
             for (i, &p) in points.iter().chain([&[f64::NAN; 2]]).enumerate() {
-                let open = i < points.len() && !plane.copper.iter().any(|fill| fill.holds(p[0], p[1])) && !near.iter().any(|&(c, r)| distance(c, p) <= r);
+                let open = i < points.len() && !plane.copper.iter().any(|fill| fill.holds(p[0], p[1])) && !near.iter().any(|hole| distance(hole.at, p) <= hole.reach);
                 if open {
                     run.push(p);
                     continue;
