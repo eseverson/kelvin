@@ -8,6 +8,11 @@ use crate::theme::{radius, text as ty};
 
 const ROW: f32 = 18.0;
 
+pub fn routed_nets(s: &State) -> Vec<i32> {
+    let Some(Active::Route(route)) = &s.tools.active else { return Vec::new() };
+    route.hud.meter().map(|meter| meter.nets.iter().map(|net| net.code).collect()).unwrap_or_default()
+}
+
 fn corner_label(mode: &str) -> &'static str {
     match mode {
         "mitered_90" => "90\u{b0} mitered",

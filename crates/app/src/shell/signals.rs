@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::chrome::{self, Weight};
 use super::checks::signals;
 use super::net_name::display_net;
-use super::tools::{self, Active};
+use super::tools;
 use super::{State, View, parts};
 use crate::theme::{Colors, kit, radius, space, step, text as ty};
 
@@ -155,7 +155,7 @@ fn shown_widths(s: &State, c: &Colors, found: &Value) -> Vec<El> {
         out.push(row().flex_wrap().gap(step::HALF).children(found["presets"].as_array().into_iter().flatten().map(|preset| {
             let id = preset["id"].as_str().unwrap_or_default().to_owned();
             let on = s.signal.stackup.as_deref() == Some(id.as_str());
-            chip(format!("signal-stackup-{id}"), &id, on, c, move |s: &mut State| {
+            chip(format!("signal-stackup-{id}"), &id.clone(), on, c, move |s: &mut State| {
                 s.signal.stackup = (!on).then(|| id.clone());
                 preview(s);
             })
@@ -239,8 +239,7 @@ pub(super) fn section(s: &State) -> Option<El> {
 }
 
 fn pick_routed(s: &mut State) {
-    let Some(Active::Route(route)) = &s.tools.active else { return };
-    let Some(codes) = route.hud.meter().map(|meter| meter.nets.iter().map(|net| net.code).collect::<Vec<_>>()) else { return };
+    let codes = tools::route::routed_nets(s);
     let Some(board) = s.board() else { return };
     let pads = board.footprints.iter().flat_map(|footprint| &footprint.pads).filter(|pad| codes.contains(&pad.net)).map(|pad| pad.uuid).collect();
     tools::cancel(s);

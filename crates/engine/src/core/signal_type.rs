@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use serde_json::{json, Value};
 
@@ -196,17 +197,17 @@ fn warnings(board: &Board, request: &Request, placement: &Placement) -> Vec<Stri
 fn widths(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
     let (board, _) = board_of(engine)?;
     let request = request(board, args)?;
-    let file = engine.project.as_ref().map(|project| project.file.clone()).unwrap_or_default();
-    let placement = placement(board, &file, &request)?;
-    let gap = gap_of(&request, &file, &placement.class, board);
-    let minimum = BoardDesignSettings::load(Some(&file), board).track_min_width;
+    let file = &engine.project.as_ref().ok_or_else(|| CommandError::Refused("the board has no project file to hold the rule".to_string()))?.file;
+    let placement = placement(board, file, &request)?;
+    let gap = gap_of(&request, file, &placement.class, board);
+    let minimum = BoardDesignSettings::load(Some(file), board).track_min_width;
     let mut solved = board.clone();
     if let Some(stackup) = assumed(board, request.stackup) {
         solved.design.stackup = stackup;
         solved.design.has_stackup = true;
     }
     let (rows, skipped) = layer_rows(&solved, &planes(&solved), request.ohms, gap, minimum);
-    let thickness: i64 = board_stackup(&solved).items.iter().filter(|item| item.enabled).flat_map(|item| &item.sublayers).map(|sublayer| i64::from(sublayer.thickness)).sum();
+    let thickness: i64 = board_stackup(&solved).items.iter().flat_map(|item| &item.sublayers).map(|sublayer| i64::from(sublayer.thickness)).sum();
     let presets: Vec<Value> = crate::fab::stackup::PRESETS
         .iter()
         .filter(|preset| preset.copper.len() == board.copper_layer_count as usize)
@@ -227,14 +228,17 @@ fn widths(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
     }))
 }
 
+fn current(commit: &Commit) -> Result<Arc<Board>, CommandError> {
+    commit.design().board.as_ref().map(|(_, board)| board.clone()).ok_or_else(|| CommandError::Refused("the project has no board".to_string()))
+}
+
 fn set(commit: &mut Commit, args: &Args) -> Result<(), CommandError> {
-    let board = |commit: &Commit| commit.design().board.as_ref().map(|(_, board)| board.clone()).ok_or_else(|| CommandError::Refused("the project has no board".to_string()));
-    let asked = request(&board(commit)?, args)?;
+    let asked = request(&*current(commit)?, args)?;
     if let Some(preset) = asked.stackup {
         (stackup_preset::APPLY.run)(commit, &Args::parse(stackup_preset::APPLY.args, &json!({ "preset": preset.id }))?)?;
         commit.take_output();
     }
-    let board = board(commit)?;
+    let board = current(commit)?;
     let placement = placement(&board, commit.project_file()?, &asked)?;
     let gap = gap_of(&asked, commit.project_file()?, &placement.class, &board);
     if placement.new {
