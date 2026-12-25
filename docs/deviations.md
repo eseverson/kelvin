@@ -1989,3 +1989,15 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Code: `crates/engine/src/kicad11/untouched.rs`.
 - Outputs: the same copper; the file holds scale 1 for that footprint.
 - Decided: 2026-12-25, by the orchestrator.
+
+### Schematic Save As: the new project lists the new root sheet
+
+- Lane: outside contribution
+- Reason class: loses or corrupts work
+- KiCad source: `common/settings/settings_manager.cpp`, `SaveProjectAs` and `SaveProjectCopy` (only the project file's own name changes); `eeschema/files-io.cpp`, `SCH_EDIT_FRAME::SaveProject`; `eeschema/eeschema_config.cpp`, `saveProjectSettings`; `common/project/project_file.cpp`, `PROJECT_FILE::SaveAs`.
+- KiCad does: the project file of a schematic Save As or a saved copy still names the old root sheet in `schematic.top_level_sheets`. After Save As the editor goes on with the new sheet in memory, and the next save writes the new name into the list.
+- Kelvin does: `save_schematic_copy` (`crates/engine/src/core/sch_save_as.rs`) writes the new root sheet into the list at once, and its display name when that was the old file name, as `PROJECT_FILE::SaveAs` does.
+- Why: Kelvin opens the new project from disk after Save As. Beside the old sheet it opened the old sheet, and the next save changed that file instead of the new one.
+- Test: `save_as_to_a_new_folder_writes_what_was_loaded_and_save_as_beside_the_file_leaves_it_and_its_project_opens_the_new_sheet` (`crates/engine/src/core/incomplete_sheet_tests.rs`).
+- Outputs: only that list entry of the new `.kicad_pro` differs. The sheets, the `.kicad_prl` and the files of the board's Save As are the same.
+- Decided: orchestrator, 2026-12-25.
