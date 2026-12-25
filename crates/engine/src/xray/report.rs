@@ -308,12 +308,15 @@ pub(super) fn report_on(xray: &Xray, heat: Option<&ThermalOptions>) -> Result<Re
     let paths = ranked(found.iter().zip(&probes).filter_map(|(chip, probe)| path_of(chip, probe, setup)).collect());
 
     let started = Instant::now();
-    let mut thermal = match heat {
-        Some(options) => Some(xray.heat(options)?),
-        None => None,
+    let (thermal, dc) = match heat {
+        Some(options) => {
+            let mut thermal = xray.heat_from(options, xray.solved_at(options.ambient_c).then_some(dc))?;
+            let dc = std::mem::take(&mut thermal.dc);
+            (Some(thermal), dc)
+        }
+        None => (None, dc),
     };
     let heat_seconds = started.elapsed().as_secs_f64();
-    let dc = thermal.as_mut().map_or(dc, |thermal| std::mem::take(&mut thermal.dc));
 
     let worst = worst_of(&dc).cloned();
     let guesses = worst

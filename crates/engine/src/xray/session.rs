@@ -132,7 +132,16 @@ impl Xray {
     }
 
     pub fn heat(&self, options: &ThermalOptions) -> Result<ThermalResult, XrayError> {
-        heat_on(&self.network, &self.board, options, &self.stop)
+        let cold = self.solved_at(options.ambient_c).then(|| self.solve()).transpose()?;
+        self.heat_from(options, cold)
+    }
+
+    pub(super) fn solved_at(&self, celsius: f64) -> bool {
+        celsius.to_bits() == self.network.setup.copper.temperature_c.to_bits()
+    }
+
+    pub(super) fn heat_from(&self, options: &ThermalOptions, cold: Option<DcResult>) -> Result<ThermalResult, XrayError> {
+        heat_on(&self.network, &self.board, options, &self.stop, cold)
     }
 
     pub fn report(&self, heat: Option<&ThermalOptions>) -> Result<Report, XrayError> {
