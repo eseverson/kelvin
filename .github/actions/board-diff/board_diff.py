@@ -26,7 +26,7 @@ EMPTY = {
 
 
 def fail(message):
-    print(f"::error::{message}")
+    print(f"::error::{' '.join(message.split())}")
     sys.exit(1)
 
 
