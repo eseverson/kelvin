@@ -2,7 +2,7 @@ use std::path::Path;
 
 use kelvin_engine::parts::archive::{Archive, ArchiveReport, Found, Pick, import_archive, plan_archive, read_archive};
 use kelvin_engine::parts::check::Verification;
-use kelvin_engine::parts::{PartError, PartLibrary};
+use kelvin_engine::parts::{FileWrite, PartError, PartLibrary, write_all};
 
 use crate::shell::confirm::{self, Dialog, Icon, Reply};
 use crate::shell::feedback::Kind;
@@ -165,10 +165,8 @@ fn scene_archive() -> Option<std::path::PathBuf> {
     let time = kelvin_engine::project::platform::LocalTime::from_dos(0x21, 0);
     zip.add("KiCad/TMP102AIDRLR.kicad_sym", time, SCENE_SYMBOL.as_bytes()).ok()?;
     zip.add("KiCad/SOT563.kicad_mod", time, scene_footprint().as_bytes()).ok()?;
-    let dir = std::env::temp_dir().join("kelvin-scene-part-zip");
-    std::fs::create_dir_all(&dir).ok()?;
-    let file = dir.join("ul_TMP102AIDRLR.zip");
-    std::fs::write(&file, zip.finish().ok()?).ok()?;
+    let file = std::env::temp_dir().join("kelvin-scene-part-zip").join("ul_TMP102AIDRLR.zip");
+    write_all(&[FileWrite { path: file.clone(), bytes: zip.finish().ok()? }]).ok()?;
     Some(file)
 }
 

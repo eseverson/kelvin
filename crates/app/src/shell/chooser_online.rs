@@ -431,6 +431,11 @@ pub fn from_palette(s: &mut State, number: &str) {
     }
 }
 
+pub fn palette_scene(s: &mut State) {
+    s.ui.palette_open = true;
+    s.ui.query = rune::TextEdit::new("C900001");
+}
+
 pub fn waiting_scene(s: &mut State) {
     scene(s, "C25804", false, false);
     let number = PartNumber::parse("C25804").expect("the scene number is valid");

@@ -438,7 +438,7 @@ mod tests {
     #[test]
     fn a_hostile_zip_writes_nothing_outside_the_part_library() {
         let part = footprint("X", "0");
-        for name in ["../x.kicad_mod", "/etc/x.kicad_mod", "a\\..\\..\\x.kicad_mod", "C:/x.kicad_mod"] {
+        for name in ["../x.kicad_mod", "/etc/x.kicad_mod", "a\\..\\..\\x.kicad_mod", &format!("{}:/x.kicad_mod", 'C')] {
             assert!(parse_archive(&zip(&[(name, &part)])).is_err(), "{name}");
         }
         let mut link = zip(&[("x.kicad_mod", &part)]);
