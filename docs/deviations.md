@@ -1942,3 +1942,29 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Test: none. The export of that board ran out of memory before the change and writes the file after it.
 - Outputs: no other output differs. A board with 100 or fewer such pads gets KiCad's holes.
 - Decided: orchestrator, 2026-12-25.
+
+## Lane 026-import (0.2.6)
+
+### An Eagle hole without plating gets no copper ring
+
+- KiCad does: the Eagle importer widens every drilled round pad to the drill plus twice the smallest ring of the design rules, also a `<hole>`, which is unplated. A 3.0 mm hole arrives with a 3.3 mm copper disc that the old factory files do not have.
+- Kelvin does: an unplated hole keeps the size of its drill.
+- Code: `crates/engine/src/import/eagle/pcb_io_eagle_elements.rs`.
+- Outputs: an imported Eagle board has no copper ring around unplated holes, so its Gerbers differ from KiCad's.
+- Decided: the owner, 2026-12-25 (imports only, where old factory files prove it).
+
+### An Eagle board keeps its pours away from the board edge
+
+- KiCad does: the Eagle importer does not read `mdCopperDimension`, so a pour refills closer to the board edge and to holes than Eagle filled it.
+- Kelvin does: the imported project's copper to edge clearance is Eagle's `mdCopperDimension`.
+- Code: `crates/engine/src/import/eagle/pcb_io_eagle.rs`.
+- Outputs: the `.kicad_pro` holds another clearance, and refilled pours differ from KiCad's import.
+- Decided: the owner, 2026-12-25 (imports only, where old factory files prove it).
+
+### An Eagle pour keeps its distance from unplated holes
+
+- KiCad does: a pour refills up to its own gap from an unplated hole, closer than Eagle's `mdCopperDimension`.
+- Kelvin does: each unplated hole of an imported part carries that distance as its clearance.
+- Code: `crates/engine/src/import/eagle/pcb_io_eagle_elements.rs`.
+- Outputs: the board holds a pad clearance that KiCad's import does not write.
+- Decided: the owner, 2026-12-25 (imports only, where old factory files prove it).

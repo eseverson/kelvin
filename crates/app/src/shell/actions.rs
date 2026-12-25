@@ -591,6 +591,8 @@ impl State {
             | Action::CloseProject
             | Action::OpenDemoProject
             | Action::ArchiveProject
+            | Action::ConvertOldProjects
+            | Action::CheckOldFactoryFiles
             | Action::UnarchiveProject
             | Action::BrowseProject
             | Action::NewJobset

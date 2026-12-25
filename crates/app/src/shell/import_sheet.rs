@@ -30,6 +30,9 @@ impl State {
             crate::project_manager::open(self, &project, false);
             return;
         }
+        if file.is_dir() && super::old_files::offer_folder(self, file) {
+            return;
+        }
         let Some(extension) = file.extension().and_then(|extension| extension.to_str()) else {
             if file.is_dir() {
                 super::os_open::toast_no_project(self, file);

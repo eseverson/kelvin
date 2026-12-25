@@ -68,6 +68,14 @@ Start with an empty project. **Importing replaces the current board or schematic
 
 Kelvin saves the imported design in KiCad format. Check the nets, layers and design rules before sending a board to fabrication. If a file is damaged, Kelvin reports an error instead of closing. Agents and scripts can also import a folder or zip of Gerber and drill files as a board.
 
+### Check against the old factory files
+
+If you still have the Gerber and drill files of the old board, Kelvin compares the imported board with them. It looks beside the file you import. The result is in **Checks**, under **Old files**: connections, holes, board edge and missing or added copper first, then copper areas with another shape. Click a row to go to the place. For a board that is already open, run **Check Against Old Factory Files**. With no such files it says "Not checked".
+
+### Convert a folder of old projects
+
+Drop a folder on Kelvin, or run **Convert Old Projects**. Every project in it goes into a new folder, with one line each. The old files are not changed. From a shell: `kelvin import old-projects --to new-folder`, or `kelvin import board.PcbDoc --check`. Altium files saved as text are not read.
+
 ### Files by editor
 
 | Source | Board | Schematic |

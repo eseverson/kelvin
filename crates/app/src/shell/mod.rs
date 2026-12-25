@@ -232,7 +232,7 @@ mod save_beside_tests;
 mod sheet_strip;
 pub(crate) mod view_strip;
 pub(crate) mod confirm;
-mod confirm_html;
+mod confirm_html; pub(crate) mod old_files;
 #[cfg(test)]
 pub(crate) mod gap_list;
 mod sheets;

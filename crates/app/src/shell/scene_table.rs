@@ -436,7 +436,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("migrate-buses", crate::dialogs::sch::bus_migration::scene),
     ("pin-alternates", crate::dialogs::sch::pin_alternates::scene),
     ("migrate-buses-accepted", crate::dialogs::sch::bus_migration::scene_accepted),
-    ("sheet-import-graphics", |s| import_sheet::scene(s, "form")),
+    ("sheet-import-graphics", |s| import_sheet::scene(s, "form")), ("old-files-check", super::old_files::scene),
     ("sheet-import-graphics-placed", |s| import_sheet::scene(s, "placed")),
     ("sheet-import-graphics-follow", |s| import_sheet::scene(s, "follow")),
     ("symbol-import-graphics", |s| import_sheet::symbol_scene(s, false)),

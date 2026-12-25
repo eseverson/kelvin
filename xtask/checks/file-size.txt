@@ -10,7 +10,6 @@ crates/app/src/shell/tools/sheet_draw.rs	1327
 crates/engine/src/core/pcb_select_point.rs	1049
 crates/engine/src/core/pcb_tests.rs	1716
 crates/engine/src/geom/shape_line_chain/mod.rs	1044
-crates/engine/src/import/eagle/pcb_io_eagle.rs	1027
 crates/engine/src/sim/ngspice_data/b3soi.rs	1388
 crates/engine/src/sim/ngspice_data/b4soi.rs	1005
 crates/engine/src/sim/ngspice_data/hsim.rs	2073
