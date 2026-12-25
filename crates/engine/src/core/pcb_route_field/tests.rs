@@ -189,7 +189,7 @@ fn probe_tile(tool: &mut RouterTool, store: &mut TileStore, reuse: bool, net: i3
     };
     let window = Window { min_x: 0, max_x: TILE - 1, min_y: 0, max_y: TILE - 1 };
     let clearance = tool.max_clearance().max(tool.hole_to_hole_min());
-    let mut field = Field { clearance, tool, request: &request, pitch: PITCH, tiles: Vec::new(), track_grid: Grid::new(window, 2), via_grid: Grid::new(window, 1), via_tiles: Vec::new(), allowed_grid: Grid::new(window, 1), allowed_tiles: Vec::new(), closed: &[], store, reuse, reads: Vec::new(), asked: Vec::new(), work: Work::default() };
+    let mut field = Field { clearance, tool, request: &request, pitch: PITCH, tiles: Vec::new(), track_grid: Grid::new(window, 2), via_grid: Grid::new(window, 1), via_tiles: Vec::new(), allowed_grid: Grid::new(window, 1), allowed_tiles: Vec::new(), closed: &[], store, reuse, counted: reuse, reads: Vec::new(), asked: Vec::new(), work: Work::default() };
     let cells = field.board_tile(probe, 0, 0, radius);
     (cells, field.work.tile_hits)
 }
@@ -223,10 +223,13 @@ fn a_cached_tile_equals_a_fresh_tile_after_any_sequence_of_commits_rips_and_rese
     let edge = corner.x - clearance - CAP - 200_000 + 500;
     tile_of(&mut worlds.tool, &mut store, true, 1, probe, corner);
     lay(&mut worlds, segment(V2::new(edge, corner.y), V2::new(edge, corner.y + TILE * PITCH), 2, F_CU));
-    store.sync(board, &worlds.kept);
+    store.sync(board, &worlds.kept, true);
     let (cached, hits) = tile_of(&mut worlds.tool, &mut store, true, 1, probe, corner);
     assert_eq!(hits, 0, "a track 500 nm inside the invalidation boundary must evict this tile");
     assert_eq!(cached, tile_of(&mut worlds.tool, &mut store, false, 1, probe, corner).0);
+    lay(&mut worlds, segment(V2::new(110 * SPOT, 110 * SPOT), V2::new(112 * SPOT, 110 * SPOT), 2, F_CU));
+    store.sync(board, &worlds.kept, false);
+    assert_eq!(tile_of(&mut worlds.tool, &mut store, true, 1, probe, corner).1, 0, "with rules that read places, any laid copper drops every tile");
     for seed in 1..=3u64 {
         let mut dice = Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
         let mut worlds = Worlds::new(inputs.build(board).unwrap(), &inputs, board.clone(), &job);
@@ -262,7 +265,7 @@ fn a_cached_tile_equals_a_fresh_tile_after_any_sequence_of_commits_rips_and_rese
                     lay(&mut worlds, walked(&mut dice, net));
                 }
             }
-            store.sync(board, &worlds.kept);
+            store.sync(board, &worlds.kept, true);
             for (index, &(net, probe, corner)) in tiles.iter().enumerate() {
                 let (kept, _) = tile_of(&mut worlds.tool, &mut store, true, net, probe, corner);
                 let (fresh, _) = tile_of(&mut worlds.tool, &mut store, false, net, probe, corner);
@@ -284,7 +287,7 @@ fn a_remote_wider_track_changes_the_cached_same_net_exemption_at_the_source() {
     let ends = [corner, V2::new(65 * SPOT, corner.y)];
     let probe = FieldProbe::Track { layer: F_CU, width: 200_000 };
     let mut ask = |worlds: &mut Worlds, reuse| {
-        store.sync(board, &worlds.kept);
+        store.sync(board, &worlds.kept, true);
         let own = super::OwnEnds::of(board, &worlds.kept, 1, ends, [None; 2], 200_000, 200_000, 400_000).unwrap();
         let free = |at| own.free(at);
         probe_tile(&mut worlds.tool, &mut store, reuse, 1, probe, corner, Some(own.probe(&free)))
