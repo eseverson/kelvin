@@ -36,6 +36,7 @@ const NAME_WIDTH: f32 = 76.0;
 const SWATCH: f32 = 12.0;
 const SWITCH_W: f32 = 26.0;
 pub(crate) const FIELD: &str = "inspector-field";
+pub(in crate::shell) const LIST: &str = "inspector-list";
 
 pub fn row_key(name: &str) -> String {
     format!("prop-{name}")
@@ -482,7 +483,7 @@ fn list_scroll(s: &State, sel: &Selection, tail: Vec<El>) -> El {
     let count = entries(s, sel).count();
     let rows = col().key("inspector-rows").growth(GrowthSpec::default()).virtual_rows(count, space::ROW_H, entry_key, entry_row);
     let hidden = sel.groups.iter().flat_map(|group| &group.props).any(optional_empty);
-    col().key("inspector-list").px(space::ROW_PAD).pb(space::ROW_PAD).grow(1.0).min_h(0.0)
+    col().key(LIST).px(space::ROW_PAD).pb(space::ROW_PAD).grow(1.0).min_h(0.0)
         .scroll(ScrollSpec { stick_bottom: false }).scroll_edge_fade(space::FIELD_H)
         .children(super::similar::section(s)).children(super::signals::section(s)).children(super::crosstalk::section(s)).children(members::list(s, sel)).children(hidden.then(|| empty_fields(s))).children((count > 0).then_some(rows)).children(tail)
 }

@@ -1160,8 +1160,8 @@ fn settle_extension_snaps(s: &mut State, tx: &mut Tx) -> bool {
 }
 
 pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
-    size_card::poll(s, tx); inplace::poll(s, tx);
-    rotate_card::poll(s, tx);
+    size_card::poll(s, tx); rotate_card::poll(s, tx); super::similar::poll(s, tx);
+    let edited = inplace::poll(s, tx);
     let routed = route::take_moved(s);
     route::keep_warm(s);
     let accepted = settle_extension_snaps(s, tx);
@@ -1180,7 +1180,7 @@ pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
     let camera = shown.then_some((index, c.center, c.points_per_nm));
     let moved = camera.is_some() && camera != s.tools.camera;
     s.tools.camera = camera;
-    routed | expired | moved | flash_ended | hint::watch(s)
+    edited | routed | expired | moved | flash_ended | hint::watch(s)
 }
 
 pub use grid_view::view as grid;

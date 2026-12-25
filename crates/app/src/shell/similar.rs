@@ -17,9 +17,8 @@ pub struct Similar {
     pub conditions: Vec<(String, Value)>,
     pub ids: Vec<Kiid>,
     pub elsewhere: usize,
+    reveal: bool,
 }
-
-const KINDS: [&str; 8] = ["Footprint", "Segment", "Arc", "Via", "Pad", "Symbol", "Text", "Label"];
 
 fn supported(s: &State, id: Kiid) -> bool {
     matches!(s.ui.view, View::Board | View::Schematic) && ask(s, id, None).is_some()
@@ -39,6 +38,7 @@ fn ask(s: &State, anchor: Kiid, used: Option<&[String]>) -> Option<Similar> {
         conditions: conditions.iter().map(|c| (text(&c["name"]), c["value"].clone())).collect(),
         ids: answer["ids"].as_array()?.iter().filter_map(|id| Kiid::parse(id.as_str()?)).collect(),
         elsewhere: answer["other_sheets"].as_array().map_or(0, Vec::len),
+        reveal: false,
     })
 }
 
@@ -63,11 +63,12 @@ impl State {
             [one] => ask(self, one, None),
             _ => None,
         };
-        let Some(found) = found else {
+        let Some(mut found) = found else {
             return self.say(Kind::Refusal { near: None }, "Find similar", "Select one part, track, via, pad, symbol, label or text first.");
         };
         self.ui.panels = true;
         self.ui.inspector_open = true;
+        found.reveal = true;
         self.similar = Some(Box::new(found));
     }
 
@@ -111,6 +112,12 @@ pub(in crate::shell) fn with_menu_row(s: &State, mut rows: Vec<Row>) -> Vec<Row>
     let at = rows.iter().position(|row| *row == Row::Separator).unwrap_or(rows.len());
     rows.splice(at..at, [row]);
     rows
+}
+
+pub(in crate::shell) fn poll(s: &mut State, tx: &mut rune::Tx) {
+    if s.similar.as_mut().is_some_and(|similar| std::mem::take(&mut similar.reveal)) {
+        tx.scroll_to_instant(super::inspector::LIST, 0.0, 0.0);
+    }
 }
 
 fn label(name: &str) -> &'static str {

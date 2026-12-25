@@ -6,6 +6,7 @@ impl State {
             return;
         }
         crate::usage::in_use(self);
+        self.wake_next_frame();
         let before = self.ui.common.input_hotkey_feedback.then(|| status_flash::shown(self));
         self.ui.feedback.command = keymap::action_id(a); self.run_unflashed(a);
         if let Some(before) = before {

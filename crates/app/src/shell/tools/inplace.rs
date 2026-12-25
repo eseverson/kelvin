@@ -277,7 +277,8 @@ fn input_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-pub fn poll(s: &mut State, tx: &mut Tx) {
+pub fn poll(s: &mut State, tx: &mut Tx) -> bool {
+    let started = s.tools.inplace.pending.is_some();
     if let Some(name) = s.tools.inplace.pending.take() {
         s.begin_edit(name, tx);
         tx.focus_when_shown(inspector::FIELD, true);
@@ -301,6 +302,7 @@ pub fn poll(s: &mut State, tx: &mut Tx) {
     {
         tx.focus_when_shown(FIELD_KEY, true);
     }
+    started || left
 }
 
 pub fn view(s: &State) -> Option<El> {
