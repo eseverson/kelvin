@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use crate::kiid::Kiid;
 
 use super::tests::{Temp, git_in, repository, write};
+use super::three_way::{Take, merge_texts};
 use super::*;
 
 fn uuid(number: u32) -> Kiid {
@@ -142,4 +143,38 @@ fn a_pull_keeps_both_peoples_work_and_changes_nothing_until_clashes_are_answered
     assert!(second.contains("\"ours\"") && !second.contains("\"theirs\""), "{second}");
     assert_eq!(parse(&written).drawings.len(), 4);
     assert_eq!(git_in(&work, &["rev-list", "--parents", "-n", "1", "HEAD"]).split_whitespace().count(), 3);
+    competing_and_one_sided_settings_are_never_lost();
+}
+
+fn joined(name: &str, [base, ours, theirs]: [&str; 3]) -> (Vec<String>, String) {
+    let merged = merge_texts(std::path::Path::new(name), base, ours, theirs, &Take::default()).unwrap();
+    (merged.clashes.iter().flat_map(|clash| clash.fields.clone()).collect(), merged.text)
+}
+
+fn competing_and_one_sided_settings_are_never_lost() {
+    let part = |name: &str, x: u32, layer: &str, sheet: &str, note: &str, filter: &str| {
+        format!(
+            "(footprint \"{name}\" (version 20260206) (generator \"pcbnew\") (layer \"{layer}\") (descr \"{sheet}\") {note}(property ki_fp_filters \"{filter}\") \
+             (pad \"1\" smd rect (at {x} 0) (size 1 1) (layers \"F.Cu\") (uuid \"00000000-0000-4000-8000-000000000001\")))\n"
+        )
+    };
+    let base = part("A", 0, "F.Cu", "d", "", "f");
+    let (clashes, text) = joined("p.kicad_mod", [&base, &part("A", 1, "F.Cu", "d", "", "f"), &part("B", 0, "B.Cu", "new", "(tags \"t\") ", "g")]);
+    assert!(clashes.is_empty(), "{clashes:?}");
+    assert_eq!(text, part("B", 1, "B.Cu", "new", "(tags \"t\") ", "g"));
+    let ours = part("C", 0, "B.Cu", "mine", "(tags \"a\") ", "h");
+    let (clashes, text) = joined("p.kicad_mod", [&base, &ours, &part("B", 0, "In1.Cu", "yours", "(tags \"b\") ", "i")]);
+    assert_eq!(clashes, ["name", "layer", "descr", "content", "ki_fp_filters"]);
+    assert_eq!(text, ours);
+    let titled = |one: &str, two: &str| board(&format!("(title_block {one} {two})"));
+    let base = titled("(comment 1 \"a\")", "(comment 2 \"b\")");
+    let (clashes, text) = joined("b.kicad_pcb", [&base, &titled("", "(comment 2 \"b\")"), &titled("(comment 1 \"a\")", "(comment 2 \"c\")")]);
+    assert!(clashes.is_empty(), "{clashes:?}");
+    assert!(text.contains("\"c\"") && !text.contains("comment 1"), "{text}");
+    let zone = |polygons: &[u32]| {
+        let outlines: String = polygons.iter().map(|at| format!("(polygon (pts (xy {at} 0) (xy 9 0) (xy 9 9)))")).collect();
+        board(&format!("(zone (net \"GND\") (layer \"F.Cu\") (uuid \"00000000-0000-4000-8000-000000000002\") {outlines})"))
+    };
+    let (clashes, _) = joined("b.kicad_pcb", [&zone(&[1, 2]), &zone(&[2]), &zone(&[1])]);
+    assert_eq!(clashes.len(), 1, "{clashes:?}");
 }
