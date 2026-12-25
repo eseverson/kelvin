@@ -7,7 +7,7 @@ mod pcb_route_auto_job;
 pub use self::{item_properties::Positions, pcb_route_auto::RoutedNet, pcb_route_auto_job::{AutorouteInput, Autorouted}};
 mod stamp;
 pub use stamp::Stamp;
-mod disk_stamps;
+pub(crate) mod disk_stamps;
 use disk_stamps::{ChangedOnDisk, DiskStamps};
 mod file_errors;
 pub use file_errors::{OpenError, SaveError};

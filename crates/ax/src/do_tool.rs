@@ -326,6 +326,9 @@ fn run_request<S>(state: &mut S, keys: &mut Keys, inner: Inner<S>, args: Value, 
         let code = format!("kelvin.checkpoint({})", Value::from(name.as_str()));
         inner(state, "execute", with_why(with_json(json!({ "code": code, "preview": false })), &why))?;
     }
+    if save && !preview && keys.local && action.is_some() {
+        inner(state, "check", with_json(json!({ "hold_saved": true }))).ok();
+    }
     let mut plan_stopped: Option<String> = None;
     let output = match &action {
         None => None,
