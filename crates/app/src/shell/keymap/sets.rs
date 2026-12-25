@@ -45,7 +45,7 @@ pub(super) const ALTIUM: &[Entry] = &[
     ("common.Control.magneticSnapToggle", None, "shift+e"),
     ("pcbnew.EditorControl.clearHighlight", None, "shift+c"),
     ("eeschema.EditorControl.clearHighlight", None, "shift+c"),
-    ("eeschema.InteractiveSelection.SelectConnection", None, "ctrl+h"),
+    ("pcbnew.InteractiveSelection.SelectConnection", None, "ctrl+h"),
     ("common.Interactive.findAndReplace", None, "ctrl+h"),
     ("common.Control.showProperties", None, "f11"),
     ("kelvin.Shell.selectionFilter", None, "f12"),
@@ -99,11 +99,11 @@ pub(super) fn label([first, second]: [Chord; 2], platform: KeyPlatform) -> Strin
     format!("{}, {}", first.label_on(platform), second.label_on(platform))
 }
 
-pub(super) fn overlap(a: Scope, b: Scope) -> bool {
+fn overlap(a: Scope, b: Scope) -> bool {
     AREAS.iter().any(|area| a.applies(*area) && b.applies(*area))
 }
 
-pub(super) fn apply(preset: Preset, mut binds: Vec<Binding>, user: Option<&super::import::UserHotkeys>) -> Vec<Binding> {
+pub(super) fn apply(preset: Preset, mut binds: Vec<Binding>, user: Option<&HashMap<&'static str, (i32, i32)>>) -> Vec<Binding> {
     let set = entries(preset);
     if set.is_empty() {
         return binds;
@@ -129,7 +129,7 @@ pub(super) fn apply(preset: Preset, mut binds: Vec<Binding>, user: Option<&super
     }
     if let Some(user) = user {
         for (at, binding) in binds.iter_mut().enumerate() {
-            let (Some(action), Some(&(primary, alternate))) = (find_action(binding.id), user.keys.get(binding.id)) else { continue };
+            let (Some(action), Some(&(primary, alternate))) = (find_action(binding.id), user.get(binding.id)) else { continue };
             if primary == action.get_default_hot_key() && alternate == action.get_default_hot_key_alt() {
                 continue;
             }
@@ -182,10 +182,5 @@ impl Keymap {
 
     pub fn after(&self, first: Chord, area: Area) -> impl Iterator<Item = (Chord, &Binding)> {
         self.binds.iter().filter(move |b| b.scope.applies(area)).flat_map(move |b| b.seq.iter().filter(move |keys| keys[0] == first).map(move |keys| (keys[1], b)))
-    }
-
-    pub fn prefix_taken(&self, chord: &Chord) -> Option<(&Binding, [Chord; 2])> {
-        let platform = KeyPlatform::current();
-        self.binds.iter().find_map(|b| b.seq.iter().find(|[first, _]| first.same_keys(chord, platform)).map(|keys| (b, *keys)))
     }
 }

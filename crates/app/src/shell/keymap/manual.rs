@@ -81,7 +81,7 @@ fn tables() -> String {
 fn set_rows(preset: Preset) -> String {
     let keymap = Keymap::with_hotkeys(preset, None);
     let mut seen = std::collections::HashSet::new();
-    keymap
+    let mut rows: Vec<String> = keymap
         .set_ids()
         .into_iter()
         .filter(|id| seen.insert(*id))
@@ -95,7 +95,10 @@ fn set_rows(preset: Preset) -> String {
             let name = if bind.name.is_empty() { id } else { bind.name.as_str() };
             format!("| {} | {} | {} |\n", name.replace('|', "\\|"), of(KeyPlatform::Windows), of(KeyPlatform::Mac))
         })
-        .collect()
+        .collect();
+    let mut listed = std::collections::HashSet::new();
+    rows.retain(|row| listed.insert(row.clone()));
+    rows.concat()
 }
 
 fn manual_file() -> PathBuf {

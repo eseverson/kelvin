@@ -382,4 +382,72 @@ How to read the tables:
 | Zoom In at Cursor | `F1` | `Ctrl++` or `Ctrl+=` |
 | Zoom Out at Cursor | `F2` | `Ctrl+-` |
 | Draw Filled Zones | `Ctrl+Shift+Z` | `Alt+Z` |
+
+## Altium keys
+
+Only the keys that differ from the Kelvin keys are listed. A comma means one key, then the next.
+
+| Action | Windows and Linux | macOS |
+| --- | --- | --- |
+| Route Single Track | `Ctrl+W` or `P, T` | `⌃W` or `P, T` |
+| Place Through Via | `2` or `P, V` | `2` or `P, V` |
+| Draw Text | `P, S` | `P, S` |
+| Place Symbols | `P, P` | `P, P` |
+| Draw Wires | `Ctrl+W` or `P, W` | `⌃W` or `P, W` |
+| Move | `M, M` | `M, M` |
+| Zoom to Fit | `Ctrl+Page Down` or `V, D` | `⌃⇟` or `V, D` |
+| Zoom to All Objects | `V, F` | `V, F` |
+| Unselect All | `X, A` | `X, A` |
+| Board Setup... | `D, R` | `D, R` |
+| Annotate Schematic... | `T, A` | `T, A` |
+| Preferences... | `Ctrl+,` or `T, P` | `⌘,` or `T, P` |
+| Generate Bill of Materials... | `R, I` | `R, I` |
+| Redo | `Ctrl+Y` or `Ctrl+Shift+Z` | `⌘Y` or `⇧⌘Z` |
+| Measure Tool | `Ctrl+M` | `⌃M` |
+| Switch units | `Q` | `Q` |
+| Zoom In at Cursor | `Page Up` or `Ctrl++` or `Ctrl+=` | `⇞` or `⌘+` or `⌘=` |
+| Zoom Out at Cursor | `Page Down` or `Ctrl+-` | `⇟` or `⌘-` |
+| Center on Cursor | `Home` | `↖` |
+| Refresh | `End` | `↘` |
+| Inactive Layer View Mode (3-state) | `Shift+S` | `⇧S` |
+| Flip Board View | `Ctrl+F` | `⌃F` |
+| Appearance | `L` | `L` |
+| 3D Viewer | `3` or `Ctrl+Alt+3` | `3` or `⌥⌘3` |
+| Switch to PCB Editor | `Ctrl+1` | `⌘1` |
+| Edit Grids... | `Ctrl+G` | `⌃G` |
+| Switch to Next Grid | `G` | `G` |
+| Switch to Previous Grid | `Shift+G` | `⇧G` |
+| Show Grid | `Ctrl+Shift+G` | `⌃⇧G` |
+| Toggle Snapping Between Active and All Layers | `Shift+E` | `⇧E` |
+| Clear Net Highlighting | `Shift+C` | `⇧C` |
+| Select/Expand Connection | `Ctrl+H` | `⌃H` |
+| Find and Replace | `Ctrl+H` | `⌃H` |
+| Properties | `F11` | `F11` |
+| Hide or show the selection filter | `F12` | `F12` |
+| Net Color Mode (3-state) | `F5` | `F5` |
+| Paste Special... | `Ctrl+Shift+V` | `⇧⌘V` |
+| Rotate Counterclockwise | `Space` | `Space` |
+| Rotate Clockwise | `Shift+Space` | `⇧Space` |
+| Cycle Router Mode | `Shift+R` | `⇧R` |
+| Switch Track Width to Next | `Shift+W` | `⇧W` |
+| Increase Via Size | `Shift+V` | `⇧V` |
+| Attempt Finish Selected (Autoroute) | `Shift+A` | `⇧A` |
+
+## Eagle keys
+
+Only the keys that differ from the Kelvin keys are listed. A comma means one key, then the next.
+
+| Action | Windows and Linux | macOS |
+| --- | --- | --- |
+| Help | `F1` | `F1` |
+| Zoom to Fit | `Alt+F2` | `⌥F2` |
+| Refresh | `F2` | `F2` |
+| Zoom In at Cursor | `F3` | `F3` |
+| Zoom Out at Cursor | `F4` | `F4` |
+| Center on Cursor | `F5` | `F5` |
+| Show Grid | `F6` | `F6` |
+| Move | `F7` | `F7` |
+| Break Track | `F8` | `F8` |
+| Undo | `F9` or `Alt+Backspace` | `F9` or `⌥⌫` |
+| Redo | `F10` or `Alt+Shift+Backspace` | `F10` or `⌥⇧⌫` |
 <!-- shortcuts:end -->

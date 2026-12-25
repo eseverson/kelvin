@@ -51,8 +51,8 @@ fn run(s: &mut State, action: Action, tx: &mut Tx) {
     }
 }
 
-pub(super) fn view(s: &State, frame: &frame::Frame) -> Option<[El; 2]> {
-    let first = s.keymap.pending?;
+pub(super) fn view(s: &State, frame: &frame::Frame) -> Vec<El> {
+    let Some(first) = s.keymap.pending else { return Vec::new() };
     let c = &s.theme.c;
     let platform = KeyPlatform::current();
     let choices: Vec<_> = s.keymap.after(first, s.area()).filter(|(_, b)| crate::ai_switch::visible(s, b.action)).map(|(second, b)| (second, b.action, s.tr(&b.name).to_owned())).collect();
@@ -76,7 +76,7 @@ pub(super) fn view(s: &State, frame: &frame::Frame) -> Option<[El; 2]> {
             .child(text(name).font(ty::BODY).color(c.ink))
     });
     let title = format!("{}, then", first.label_on(platform));
-    let list = tools::surface(c)
+    let list = chrome::surface(c)
         .key("sequence-list")
         .padding(4.0)
         .role("menu")
@@ -86,7 +86,7 @@ pub(super) fn view(s: &State, frame: &frame::Frame) -> Option<[El; 2]> {
         .children(rows);
     let dismiss = el().key("sequence-dismiss").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).a11y_hidden().on_press(|s: &mut State| s.keymap.pending = None);
     let anchored = frame.pin_in_focus(s, col().key("sequence-anchor").items_center().child(list), None, Some(0.0), Some(frame::ABOVE_PALETTE), Some(0.0));
-    Some([dismiss, anchored])
+    vec![dismiss, anchored]
 }
 
 pub fn scene(s: &mut State) {
