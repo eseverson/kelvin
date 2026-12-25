@@ -225,7 +225,7 @@ pub fn card(s: &State, clashes: &Clashes, k: &Kit, width: f32) -> El {
         row()
             .key(format!("clash-row-{at}"))
             .px(PAD)
-            .py(6.0)
+            .py(8.0)
             .gap(8.0)
             .radius(radius::ROW)
             .fill(if at == clashes.at { c.well } else { c.panel.alpha(0.0) })
@@ -234,7 +234,7 @@ pub fn card(s: &State, clashes: &Clashes, k: &Kit, width: f32) -> El {
             .label(clash.summary.clone())
             .on_press(move |s: &mut State| s.clash_go(at))
             .child(col().grow(1.0).min_w(0.0).child(text(clash.summary.clone()).font(ty::LABEL).color(c.ink).wrap()))
-            .child(text(kept).font(ty::LABEL_STRONG).color(c.ink_muted))
+            .child(text(kept).font(ty::LABEL_STRONG).color(c.ink))
     });
     let all = row()
         .gap(8.0)
@@ -243,7 +243,7 @@ pub fn card(s: &State, clashes: &Clashes, k: &Kit, width: f32) -> El {
     let left = clashes.left();
     let join = match left {
         0 => Button::new("Join").variant(ButtonVariant::Submit).help("Write the joined files and finish the pull (Enter)").on_press(|s: &mut State| s.clash_join()).build(k).key("clash-join"),
-        _ => text(format!("{left} left to choose. Nothing changes until you join.")).font(ty::LABEL).color(c.ink_muted).wrap(),
+        _ => text(format!("{left} left to choose. Nothing changes until you join.")).font(ty::LABEL).color(c.ink).wrap(),
     };
     surface(c)
         .key("clash-card")
@@ -254,7 +254,7 @@ pub fn card(s: &State, clashes: &Clashes, k: &Kit, width: f32) -> El {
             col()
                 .px(PAD).py(PAD)
                 .gap(8.0)
-                .child(text(format!("{} of {}", clashes.at + 1, clashes.list.len())).font(ty::MICRO).color(c.ink_muted))
+                .child(text(format!("{} of {}", clashes.at + 1, clashes.list.len())).font(ty::MICRO).color(c.ink))
                 .child(text(now.summary.clone()).font(ty::BODY_STRONG).color(c.ink).wrap())
                 .child(text(now.file.clone()).font(ty::MICRO).color(c.ink_muted).wrap())
                 .child(row().gap(8.0).child(choose("Keep yours", Keep::Yours, "clash-yours")).child(choose("Keep theirs", Keep::Theirs, "clash-theirs"))),
