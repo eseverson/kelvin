@@ -53,6 +53,8 @@ pub(super) const ALTIUM: &[Entry] = &[
     ("common.Interactive.pasteSpecial", None, "mod+shift+v"),
     ("eeschema.InteractiveEdit.rotateCCW", None, "space"),
     ("eeschema.InteractiveEdit.rotateCW", None, "shift+space"),
+    ("pcbnew.InteractiveEdit.rotateCcw", None, "space"),
+    ("pcbnew.InteractiveEdit.rotateCw", None, "shift+space"),
     ("pcbnew.InteractiveRouter.CycleRouterMode", None, "shift+r"),
     ("pcbnew.EditorControl.trackWidthInc", None, "shift+w"),
     ("pcbnew.EditorControl.viaSizeInc", None, "shift+v"),

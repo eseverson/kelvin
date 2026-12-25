@@ -99,6 +99,8 @@ pub fn scene_settings(s: &mut State) {
     crate::preferences::scenes::hotkeys(s);
     if let Some(editor) = s.preferences.as_mut().and_then(|p| p.hotkeys.as_mut()) {
         editor.show_set(super::keymap::Preset::Altium);
+        editor.filter = rune::TextEdit::new("single track");
+        editor.update_shown_items();
     }
 }
 

@@ -116,7 +116,7 @@ Open **Preferences > Common > Hotkeys** and pick the **Altium** set. It takes Al
 | Place a via (`P`, `V`) | `P`, `V` or `2` |
 | Place a part (`P`, `P`) and draw a wire (`P`, `W`) | `P`, `P` and `P`, `W` |
 | Move (`M`, `M`) | `M`, `M` |
-| Rotate while placing (`Space`) | `Space` and `Shift+Space` in the schematic |
+| Rotate while placing (`Space`) | `Space` and `Shift+Space` |
 | Measure (`Ctrl+M`) | `Ctrl+M` |
 | Toggle units (`Q`) | `Q` |
 | Fit document and board (`V`, `D` and `V`, `F`) | `V`, `D` and `V`, `F` |

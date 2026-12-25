@@ -564,7 +564,7 @@ pub fn view(s: &State, e: &Editor, window: [f32; 2]) -> El {
     let preset_note = match s.keymap.preset {
         Preset::KiCad => "KiCad's hotkeys, kept in KiCad's user.hotkeys. The KiCad keys preset uses them.",
         Preset::Kelvin => "KiCad's hotkeys, kept in KiCad's user.hotkeys. They apply when the KiCad keys preset is on.",
-        Preset::Altium | Preset::Eagle => "Your own changes stay on top. Press P, then the next key, for two-key shortcuts.",
+        Preset::Altium | Preset::Eagle => "Your own changes stay on top. A comma means one key, then the next.",
     };
     let mut layer = Vec::new();
     let middle = e.capture.is_some().then(|| prompt(e, &s.theme)).or_else(|| conflict(e, &s.theme));
