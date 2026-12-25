@@ -202,10 +202,21 @@ fn warnings(board: &Board, request: &Request, placement: &Placement) -> Vec<Stri
     warnings
 }
 
+fn no_project() -> CommandError {
+    CommandError::Refused("the board has no project file to hold the rule".to_string())
+}
+
 fn widths(engine: &Engine, args: &Args) -> Result<Value, CommandError> {
     let (board, _) = board_of(engine)?;
+    solve(board, &engine.project.as_ref().ok_or_else(no_project)?.file, args)
+}
+
+pub fn signal_widths(board: &Board, file: Option<&ProjectFile>, args: &Value) -> Result<Value, CommandError> {
+    solve(board, file.ok_or_else(no_project)?, &Args::parse(SIGNAL_WIDTHS.args, args)?)
+}
+
+fn solve(board: &Board, file: &ProjectFile, args: &Args) -> Result<Value, CommandError> {
     let request = request(board, args)?;
-    let file = &engine.project.as_ref().ok_or_else(|| CommandError::Refused("the board has no project file to hold the rule".to_string()))?.file;
     let placement = placement(board, file, &request)?;
     let gap = gap_of(&request, file, &placement.class, board);
     let minimum = BoardDesignSettings::load(Some(file), board).track_min_width;

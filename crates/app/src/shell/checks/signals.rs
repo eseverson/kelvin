@@ -50,7 +50,8 @@ pub(in crate::shell) fn refresh(s: &mut State) {
     if s.checks.signals.seen == Some(revision) || s.checks.signals.job.is_some() {
         return;
     }
-    let Some(board) = s.board().cloned() else { return };
+    let Some((_, board)) = engine.design().board.as_ref() else { return };
+    let board = board.clone();
     let project = engine.project.as_ref().map(|project| project.file.clone());
     let waker = s.waker.clone();
     let (send, receive) = channel();
@@ -64,10 +65,12 @@ pub(in crate::shell) fn refresh(s: &mut State) {
     s.checks.signals.job = Some(receive);
 }
 
-pub(in crate::shell) fn wait(s: &mut State) {
-    if let Some(found) = s.checks.signals.job.take().and_then(|job| job.recv().ok()) {
-        take(s, found);
-    }
+pub(in crate::shell) fn settle(s: &mut State) {
+    let Some(engine) = s.engine.as_ref() else { return };
+    let Some(board) = s.board() else { return };
+    let found = signal_marks(board, engine.project.as_ref().map(|project| &project.file));
+    s.checks.signals.job = None;
+    take(s, found);
 }
 
 fn take(s: &mut State, found: Marks) {
@@ -87,7 +90,7 @@ pub(in crate::shell) fn poll(s: &mut State) -> bool {
         Some(Err(TryRecvError::Disconnected)) => Some(Marks::default()),
         _ => None,
     };
-    let answered = answer.is_some();
+    let answered = super::super::signals::poll(s) | answer.is_some();
     if let Some(found) = answer {
         s.checks.signals.job = None;
         take(s, found);

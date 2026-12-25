@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use kelvin_engine::geom::V2;
-use kelvin_engine::core::{Call, SIGNAL_TYPES};
+use kelvin_engine::core::{Call, SIGNAL_TYPES, signal_widths};
 use kelvin_engine::pcb::drc::dp_suffix::match_dp_suffix;
 use kelvin_engine::pcb::net_settings::NetSettings;
 use kelvin_engine::pcb::track::BoardTrack;
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::chrome::{self, Weight};
 use super::checks::signals;
+use super::model::{Units, length_text};
 use super::net_name::display_net;
 use super::tools;
 use super::{State, View, parts};
@@ -30,6 +32,7 @@ pub struct SignalPick {
     stackup: Option<String>,
     preview: Option<Result<Value, String>>,
     seen: Option<u64>,
+    job: Option<Receiver<Result<Value, String>>>,
 }
 
 fn selected_nets(s: &State) -> Vec<i32> {
@@ -76,11 +79,42 @@ fn args(s: &State) -> Option<Value> {
     Some(args)
 }
 
+type Solve = Box<dyn FnOnce() -> Result<Value, String> + Send>;
+
+fn solve(s: &State) -> Option<Solve> {
+    let args = args(s)?;
+    let engine = s.engine.as_ref()?;
+    let (_, board) = engine.design().board.as_ref()?;
+    let (board, file) = (board.clone(), engine.project.as_ref().map(|project| project.file.clone()));
+    Some(Box::new(move || signal_widths(&board, file.as_ref(), &args).map_err(|error| error.to_string())))
+}
+
 fn preview(s: &mut State) {
-    s.signal.preview = None;
-    let Some(args) = args(s) else { return };
-    let Some(engine) = s.engine.as_ref() else { return };
-    s.signal.preview = Some(engine.query("board.signal_widths", &args).map_err(|error| error.to_string()));
+    (s.signal.preview, s.signal.job) = (None, None);
+    let Some(solve) = solve(s) else { return };
+    let waker = s.waker.clone();
+    let (send, receive) = channel();
+    kelvin_engine::threads::run_on_thread_or_here("kelvin-signal-widths", move || {
+        let _ = send.send(solve());
+        if let Some(waker) = waker {
+            waker();
+        }
+    });
+    s.signal.job = Some(receive);
+}
+
+pub(super) fn poll(s: &mut State) -> bool {
+    let answer = match s.signal.job.as_ref().map(Receiver::try_recv) {
+        Some(Ok(found)) => found,
+        Some(Err(TryRecvError::Disconnected)) => Err("Kelvin could not work out the widths.".to_owned()),
+        _ => return false,
+    };
+    (s.signal.preview, s.signal.job) = (Some(answer), None);
+    true
+}
+
+fn settle(s: &mut State) {
+    (s.signal.preview, s.signal.job) = (solve(s).map(|solve| solve()), None);
 }
 
 pub(super) fn shown(s: &State) -> bool {
@@ -136,9 +170,8 @@ fn muted(c: &Colors, words: impl Into<String>) -> El {
     text(words.into()).font(ty::LABEL).color(c.ink_muted).wrap()
 }
 
-fn mm(value: &Value) -> String {
-    let text = format!("{:.3}", value.as_f64().unwrap_or_default() / 1e6);
-    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+fn length(value: &Value, units: Units) -> String {
+    length_text(value.as_i64().unwrap_or_default(), units)
 }
 
 fn shown_widths(s: &State, c: &Colors, found: &Value) -> Vec<El> {
@@ -146,13 +179,13 @@ fn shown_widths(s: &State, c: &Colors, found: &Value) -> Vec<El> {
     let mut out = Vec::new();
     for layer in found["layers"].as_array().into_iter().flatten() {
         let name = layer["signal_layer"].as_str().unwrap_or_default().to_owned();
-        let size = if pair { format!("{} mm, gap {} mm", mm(&layer["width"]), mm(&layer["diff_pair_gap"])) } else { format!("{} mm", mm(&layer["width"])) };
+        let size = if pair { format!("{}, gap {}", length(&layer["width"], s.doc.cursor.units), length(&layer["diff_pair_gap"], s.doc.cursor.units)) } else { length(&layer["width"], s.doc.cursor.units) };
         out.push(parts::field_row(text(name).font(ty::LABEL).color(c.ink_muted), text(size).font(ty::FIGURE).color(c.ink), false).justify_between().min_h(space::FIELD_H));
     }
     for layer in found["skipped"].as_array().into_iter().flatten() {
         let name = layer["layer"].as_str().unwrap_or_default();
         let words = if layer["width"].is_number() {
-            format!("No width on {name}: it needs {} mm, under the board's smallest track. Lower that in Board Setup.", mm(&layer["width"]))
+            format!("No width on {name}: it needs {}, under the board's smallest track. Lower that in Board Setup.", length(&layer["width"], s.doc.cursor.units))
         } else {
             format!("No width on {name}: it has no plane next to it.")
         };
@@ -203,6 +236,7 @@ fn body(s: &State, c: &Colors) -> Vec<El> {
     match &pick.preview {
         Some(Ok(found)) => out.extend(shown_widths(s, c, found)),
         Some(Err(why)) => out.push(text(why.clone()).font(ty::LABEL).color(c.error).wrap().role("alert")),
+        None if pick.job.is_some() => out.push(muted(c, "Looking\u{2026}")),
         None => out.push(muted(c, "Pick what these nets carry to see the track width for this board.")),
     }
     out
@@ -273,6 +307,7 @@ pub fn scene(s: &mut State, open: Option<&'static str>) {
     if let Some(signal) = open {
         s.signal.open = true;
         choose(s, signal);
+        settle(s);
     }
     let reach = V2::new(SCENE_REACH_NM, SCENE_REACH_NM);
     s.probe_to(at - reach, at + reach, false);
@@ -282,7 +317,7 @@ pub fn marks_scene(s: &mut State) {
     scene(s, Some("usb2"));
     apply(s);
     signals::open(s);
-    signals::wait(s);
+    signals::settle(s);
     signals::select(s, 0);
 }
 
