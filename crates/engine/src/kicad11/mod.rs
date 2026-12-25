@@ -5,6 +5,7 @@ mod tests;
 mod unseen;
 mod view;
 
+use crate::pcb::shape::EdaShape;
 use crate::core::pcb_item::BoardItem;
 use crate::pcb::export::{Reporter, Severity};
 use crate::pcb::item::Drawing;
@@ -136,13 +137,22 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
 }
 
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
-    let ends = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if shape.base.has_line_endings());
-    let has = match item {
-        BoardItem::Drawing(drawing) => ends(drawing),
-        BoardItem::Footprint(footprint) => footprint.drawings.iter().any(ends),
-        _ => false,
+    let has = |wanted: fn(&EdaShape) -> bool| {
+        let drawn = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if wanted(&shape.base));
+        match item {
+            BoardItem::Drawing(drawing) => drawn(drawing),
+            BoardItem::Footprint(footprint) => footprint.drawings.iter().any(drawn),
+            _ => false,
+        }
     };
-    (has && !kicad11()).then_some("This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.")
+    let message = if has(EdaShape::is_ellipse) {
+        "This is a KiCad 10 file, which cannot hold ellipses. Add the item to a KiCad 11 file instead."
+    } else if has(EdaShape::has_line_endings) {
+        "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead."
+    } else {
+        return None;
+    };
+    (!kicad11()).then_some(message)
 }
 
 pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with KiCad 10's rules, so KiCad 11 may report different items.";

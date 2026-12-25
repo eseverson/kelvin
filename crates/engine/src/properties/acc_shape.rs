@@ -20,6 +20,8 @@ enum Kind {
     Circle,
     Poly,
     Bezier,
+    Ellipse,
+    EllipseArc,
 }
 
 impl Kind {
@@ -31,6 +33,8 @@ impl Kind {
             ShapeType::Circle => Kind::Circle,
             ShapeType::Poly => Kind::Poly,
             ShapeType::Bezier => Kind::Bezier,
+            ShapeType::Ellipse => Kind::Ellipse,
+            ShapeType::EllipseArc => Kind::EllipseArc,
         }
     }
 
@@ -52,6 +56,8 @@ impl Kind {
             Kind::Circle => 3,
             Kind::Poly => 4,
             Kind::Bezier => 5,
+            Kind::Ellipse => 6,
+            Kind::EllipseArc => 7,
         }
     }
 }

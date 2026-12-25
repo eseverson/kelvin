@@ -181,6 +181,7 @@ impl EdaShape {
     fn ending_points(&self, max_error: i32) -> Option<(V2, V2)> {
         match self.shape {
             ShapeType::Segment | ShapeType::Arc => Some((self.start, self.end)),
+            ShapeType::EllipseArc => Some((self.start, self.end)),
             ShapeType::Bezier => {
                 let points = self.bezier_points(max_error);
                 (points.len() >= 2).then(|| (points[0], points[points.len() - 1]))
@@ -189,7 +190,7 @@ impl EdaShape {
                 let points = &self.poly.first()?.first()?.points;
                 (points.len() >= 2).then(|| (points[0], points[points.len() - 1]))
             }
-            ShapeType::Rectangle | ShapeType::Circle => None,
+            ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse => None,
         }
     }
 
@@ -261,7 +262,7 @@ impl EdaShape {
                 }
                 _ => (zero, zero),
             },
-            ShapeType::Rectangle | ShapeType::Circle => (zero, zero),
+            ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse | ShapeType::EllipseArc => (zero, zero),
         }
     }
 
@@ -337,7 +338,7 @@ impl EdaShape {
                 Some(Body::Arc { center: self.arc_center, start_angle: EdaAngle::degrees(start_angle), angle: EdaAngle::degrees(angle), radius })
             }
             ShapeType::Bezier => Some(self.shortened_curve(line_width, max_error).map_or(Body::Nothing, Body::Curve)),
-            ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle => None,
+            ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse | ShapeType::EllipseArc => None,
         }
     }
 
