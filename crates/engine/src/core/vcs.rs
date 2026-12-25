@@ -558,6 +558,7 @@ fn outcome(repo: &Repo, outcome: vcs::PullOutcome) -> Value {
     let mut value = json!({ "result": outcome.result.name(), "success": outcome.result.is_success(), "message": outcome.message, "fetched": fetched, "head": repo.current_hash(false) });
     if !outcome.clashes.is_empty() {
         value["clashes"] = outcome.clashes.iter().map(|(file, clash)| clash_json(file, clash)).collect();
+        value["theirs_rev"] = json!(outcome.theirs);
     }
     if !outcome.new_errors.is_empty() {
         value["new_errors"] = json!(outcome.new_errors);

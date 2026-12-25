@@ -50,11 +50,12 @@ pub struct PullOutcome {
     pub fetched: Vec<(String, Vec<CommitDetails>)>,
     pub clashes: Vec<(String, Clash)>,
     pub new_errors: Vec<String>,
+    pub theirs: Option<String>,
 }
 
 impl PullOutcome {
     pub(super) fn new(result: PullResult) -> PullOutcome {
-        PullOutcome { result, message: String::new(), fetched: Vec::new(), clashes: Vec::new(), new_errors: Vec::new() }
+        PullOutcome { result, message: String::new(), fetched: Vec::new(), clashes: Vec::new(), new_errors: Vec::new(), theirs: None }
     }
 
     pub(super) fn failed(result: PullResult, message: impl Into<String>) -> PullOutcome {

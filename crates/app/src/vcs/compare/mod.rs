@@ -107,6 +107,7 @@ pub struct Compare {
     seen: ([f64; 2], f64, [f64; 2]),
     fit_wanted: bool,
     pub unsaved: bool,
+    pub clash: Option<Box<super::clash::Clashes>>,
 }
 
 impl Compare {
@@ -241,6 +242,7 @@ impl State {
             seen: ([0.0; 2], 0.0, [0.0; 2]),
             fit_wanted: true,
             unsaved: self.doc.dirty,
+            clash: None,
         };
         compare.read_review();
         self.vcs.compare = Some(Box::new(compare));
@@ -265,7 +267,7 @@ impl State {
         }
     }
 
-    fn compare_load(&mut self) {
+    pub(super) fn compare_load(&mut self) {
         let dark = self.theme.c.appearance != Appearance::Porcelain;
         let colors = colors(self.theme.c.appearance);
         let gpu = SLOTS.map(|slot| self.canvases[slot].gpu.clone());
@@ -336,6 +338,7 @@ impl State {
                 compare.loaded = Some(built);
                 compare.fit_wanted = true;
                 self.compare_fit();
+                self.clash_show();
             }
             Err(error) => {
                 compare.loaded = None;
@@ -701,6 +704,9 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> Option<bool> {
     }
     if event.mods.cmd || event.mods.ctrl || event.mods.alt {
         return Some(false);
+    }
+    if compare.clash.is_some() {
+        return Some(s.clash_key(&event.key));
     }
     let taken = match &event.key {
         Key::Escape => {

@@ -57,6 +57,7 @@ impl Repo {
         if open > 0 {
             let mut outcome = PullOutcome::failed(PullResult::Conflict, format!("You and they changed the same things in {open} places. Nothing was changed yet."));
             outcome.clashes = clashes;
+            outcome.theirs = Some(target.to_owned());
             return Some(outcome);
         }
         Some(self.commit_merge(target, message, &merges).unwrap_or_else(|error| {
