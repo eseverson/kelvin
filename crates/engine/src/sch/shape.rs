@@ -9,6 +9,7 @@ use crate::geom::{trigo, V2, V2D};
 use crate::kiid::Kiid;
 
 use super::common::{Fill, LineStyle, Stroke};
+use super::line_ending::{NO_ENDINGS, LineEndings};
 use super::format::ki_round;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -48,11 +49,13 @@ pub struct Shape {
     pub unit: i32,
     pub body_style: i32,
     pub ellipse: EllipseShape,
+    pub endings: LineEndings,
 }
 
 impl Shape {
     pub fn new(kind: ShapeKind, uuid: Kiid) -> Shape {
         Shape {
+            endings: NO_ENDINGS,
             kind,
             start: V2::ZERO,
             end: V2::ZERO,
@@ -268,6 +271,6 @@ pub fn calc_arc_center_angle(start: V2, end: V2, degrees: f64) -> (f64, f64) {
     (start.0 + vc.0 + vec2.0, start.1 + vc.1 + vec2.1)
 }
 
-pub fn calc_arc_center_3(start: V2, mid: V2, end: V2) -> V2 {
+pub(super) fn calc_arc_center_3(start: V2, mid: V2, end: V2) -> V2 {
     crate::pcb::trigo::calc_arc_center(start, mid, end)
 }

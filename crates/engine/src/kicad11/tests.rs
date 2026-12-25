@@ -297,6 +297,19 @@ fn pasting_a_line_with_an_end_shape_into_a_kicad_10_board_is_refused() {
 }
 
 #[test]
+fn pasting_a_line_with_an_end_shape_into_a_kicad_10_schematic_is_refused() {
+    let dir = folder("paste-ends-sch");
+    let file = dir.join("s.kicad_sch");
+    std::fs::write(&file, "(kicad_sch (version 20250114) (generator \"eeschema\") (generator_version \"9.0\") (uuid \"66666666-6666-6666-6666-666666666666\") (paper \"A4\") (lib_symbols))\n").expect("the schematic is written");
+    let mut engine = Engine::open(&file).expect("the schematic opens");
+    let text = "(polyline (pts (xy 10 10) (xy 30 10)) (stroke (width 0.3) (type default)) (start_shape arrow) (uuid \"11111111-1111-1111-1111-111111111111\"))";
+    let pasted = engine.apply_batch(&[Call { command: "clipboard.paste".to_owned(), args: serde_json::json!({ "text": text }) }]).map(|_| ());
+    std::fs::remove_dir_all(&dir).ok();
+    let refused = format!("{:?}", pasted.expect_err("KiCad 10 could not open the saved file"));
+    assert!(refused.contains("cannot hold line end shapes"), "{refused}");
+}
+
+#[test]
 fn a_netlist_of_a_mapped_symbol_names_the_footprint_pads() {
     let pin = |number: &str, x: i32| format!(r#"(pin passive line (at {x} 0 0) (length 1.27) (name "P{number}") (number "{number}"))"#);
     let source = format!(

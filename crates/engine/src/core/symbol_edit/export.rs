@@ -67,7 +67,7 @@ fn schematic_export_symbols(commit: &mut Commit, args: &Args) -> Result<(), Comm
                     && commit.design().screen(doc).lib_symbols.get(&name).is_none()
                     && let Some(entry) = library_symbol(commit, &id)
                 {
-                    commit.set_lib_symbol(doc, &name, Some(entry));
+                    commit.set_lib_symbol(doc, &name, Some(entry))?;
                 }
                 commit.modify(doc, symbol, |item| {
                     if let Item::Sch(SchItem::Symbol(symbol)) = item {
@@ -163,10 +163,10 @@ pub(super) fn update_symbol_links(commit: &mut Commit, screen: usize) -> Result<
     }
     let stale: Vec<String> = commit.design().screen(doc).lib_symbols.keys().filter(|name| !linked.contains_key(*name)).cloned().collect();
     for name in stale {
-        commit.set_lib_symbol(doc, &name, None);
+        commit.set_lib_symbol(doc, &name, None)?;
     }
     for (name, lib_symbol) in linked {
-        commit.set_lib_symbol(doc, &name, Some(lib_symbol));
+        commit.set_lib_symbol(doc, &name, Some(lib_symbol))?;
     }
     for (index, name, _) in symbols {
         let Some(SchItem::Symbol(symbol)) = commit.design().screen(doc).items.get(index) else { continue };

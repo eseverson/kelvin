@@ -11,6 +11,9 @@ use crate::sch::symbol::Transform;
 use crate::settings::color4d::Color4d;
 use crate::settings::layer_ids::*;
 
+use crate::pcb::line_ending::{EndingStyle, PlacedEnding};
+use crate::plot::PlotFormat;
+use crate::sch::line_ending::has_endings;
 use super::{PlotContext, color4d, effective_lib_pen_width, effective_pen_width, transform_coordinate};
 
 pub(in crate::sch) const SCH_MAX_ERROR: i32 = 200;
@@ -128,6 +131,14 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
     }
     plotter.set_current_line_width(pen_size, None);
     plotter.set_dash(pen_size, line_style);
+    if has_endings(&shape.endings) {
+        let mut placed = shape.with_points(|p| frame.point(p));
+        if shape.kind == ShapeKind::EllipseArc {
+            placed.points = pt_list;
+        }
+        plot_open_shape(plotter, &placed, fill, pen_size, line_style);
+        return;
+    }
     let start = frame.point(shape.start);
     let end = frame.point(shape.end);
     match shape.kind {
@@ -144,6 +155,32 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
         ShapeKind::Poly | ShapeKind::Bezier | ShapeKind::Ellipse | ShapeKind::EllipseArc => plotter.plot_poly(&pt_list, fill, pen_size, None),
     }
     plotter.set_dash(pen_size, LineStyle::Solid);
+}
+
+fn plot_open_shape(plotter: &mut dyn Plotter, shape: &Shape, fill: FillT, pen_size: i32, line_style: LineStyle) {
+    if let Some(body) = shape.ending_body(pen_size) {
+        let d = |v: V2| V2D::new(f64::from(v.x), f64::from(v.y));
+        match body.kind {
+            ShapeKind::Arc => plotter.arc_3pt(d(body.start), d(body.arc_mid()), d(body.end), fill, pen_size),
+            ShapeKind::Bezier if plotter.plotter_type() == PlotFormat::Svg => plotter.bezier_curve(body.start, body.bezier_c1, body.bezier_c2, body.end, SCH_MAX_ERROR, pen_size),
+            ShapeKind::Bezier => plotter.plot_poly(&bezier_points(body.start, body.bezier_c1, body.bezier_c2, body.end), fill, pen_size, None),
+            _ => plotter.plot_poly(&body.points, fill, pen_size, None),
+        }
+    }
+    plotter.set_dash(pen_size, LineStyle::Solid);
+    plot_endings(plotter, &shape.placed_endings(pen_size), pen_size);
+}
+
+pub(super) fn plot_endings(plotter: &mut dyn Plotter, endings: &[PlacedEnding], pen_size: i32) {
+    for placed in endings {
+        let polygon = placed.ending.polygon(placed.point, placed.tangent, pen_size);
+        let stroke = placed.ending.stroke_width;
+        if placed.ending.style == EndingStyle::ArrowOpen {
+            plotter.plot_poly(&polygon, FillT::NoFill, if stroke > 0 { stroke } else { pen_size }, None);
+        } else {
+            plotter.plot_poly(&polygon, FillT::FilledShape, stroke.max(0), None);
+        }
+    }
 }
 
 pub fn plot_sch_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ctx: &PlotContext) {

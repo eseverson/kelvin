@@ -103,6 +103,12 @@ impl LineEnding {
     }
 }
 
+impl Default for LineEnding {
+    fn default() -> Self {
+        LineEnding::NONE
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlacedEnding {
     pub ending: LineEnding,
@@ -277,8 +283,7 @@ impl EdaShape {
         }
     }
 
-    fn shortened_ellipse_arc(&self, line_width: i32, max_error: i32) -> Body {
-        let mut points = self.ellipse_points(max_error);
+    pub fn shorten_polyline(&self, mut points: Vec<V2>, line_width: i32) -> Body {
         let [start_depth, end_depth] = self.endings.map(|ending| ending.shorten_depth(line_width));
         let total_depth = start_depth.max(0) + end_depth.max(0);
         let count = points.len();
@@ -379,7 +384,7 @@ impl EdaShape {
                 Some(Body::Arc { center: self.arc_center, start_angle: EdaAngle::degrees(start_angle), angle: EdaAngle::degrees(angle), radius })
             }
             ShapeType::Bezier => Some(self.shortened_curve(line_width, max_error).map_or(Body::Nothing, Body::Curve)),
-            ShapeType::EllipseArc => Some(self.shortened_ellipse_arc(line_width, max_error)),
+            ShapeType::EllipseArc => Some(self.shorten_polyline(self.ellipse_points(max_error), line_width)),
             ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle | ShapeType::Ellipse => None,
         }
     }

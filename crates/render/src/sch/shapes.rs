@@ -18,6 +18,8 @@ use kelvin_engine::sch::common::{FillType, LineStyle};
 use kelvin_engine::sch::shape::{Shape, ShapeKind};
 use kelvin_engine::settings::layer_ids::*;
 
+use kelvin_engine::pcb::line_ending::{EndingStyle, PlacedEnding};
+use kelvin_engine::settings::color4d::Color4d;
 use super::gal::{Gal, Prim};
 use super::painter::{color4d, ColorKey, Painter};
 use super::stroke::{stroke, StrokeShape};
@@ -153,6 +155,7 @@ pub fn mirror_shape(shape: &mut Shape, left_right: bool) {
             mirror(&mut shape.end);
             mirror(&mut shape.arc_center);
             std::mem::swap(&mut shape.start, &mut shape.end);
+            shape.endings.swap(0, 1);
         }
         ShapeKind::Poly => shape.points.iter_mut().for_each(mirror),
         ShapeKind::Bezier => {
@@ -204,6 +207,26 @@ fn round_rect_polygon(shape: &Shape) -> ShapePolySet {
     let mut poly = ShapePolySet::new();
     RoundRect::new(rect, shape.corner_radius, true).transform_to_polygon(&mut poly, SCH_MAX_ERROR);
     poly
+}
+
+pub fn draw_endings(gal: &mut Gal, endings: &[PlacedEnding], width: f64, color: &Color4d) {
+    let line_width = width.round() as i32;
+    for placed in endings {
+        let polygon: Vec<V2D> = placed.ending.polygon(placed.point, placed.tangent, line_width).into_iter().map(V2D::from).collect();
+        let stroke = f64::from(placed.ending.stroke_width);
+        if placed.ending.style == EndingStyle::ArrowOpen {
+            (gal.is_fill, gal.is_stroke) = (false, true);
+            gal.stroke_color = color.clone();
+            gal.line_width = if stroke > 0.0 { stroke } else { width };
+            gal.draw_polyline(&polygon);
+        } else {
+            (gal.is_fill, gal.is_stroke) = (true, stroke > 0.0);
+            gal.fill_color = color.clone();
+            gal.stroke_color = color.clone();
+            gal.line_width = stroke;
+            gal.draw_polygon(&polygon);
+        }
+    }
 }
 
 pub fn draw_shape_geometry(gal: &mut Gal, shape: &Shape) {
@@ -372,12 +395,15 @@ impl Painter<'_> {
                 gal.is_fill = false;
                 gal.is_stroke = true;
                 gal.line_width = line_width;
-                gal.stroke_color = color;
+                gal.stroke_color = color.clone();
+                let body = shape.ending_body(line_width.round() as i32);
                 if line_style == LineStyle::Solid {
-                    draw_shape_geometry(&mut gal, shape);
+                    if let Some(body) = &body {
+                        draw_shape_geometry(&mut gal, body);
+                    }
                 } else {
                     let ratios = self.settings.dash_ratios();
-                    for part in stroking_shapes(shape) {
+                    for part in body.iter().flat_map(stroking_shapes) {
                         stroke(&part, line_style, line_width.round() as i32, &ratios, &mut |a, b| {
                             if a == b {
                                 gal.draw_line(V2D::from(a + V2::new(1, 1)), V2D::from(b));
@@ -387,6 +413,7 @@ impl Painter<'_> {
                         });
                     }
                 }
+                draw_endings(&mut gal, &shape.placed_endings(line_width.round() as i32), line_width, &color);
             }
         }
     }

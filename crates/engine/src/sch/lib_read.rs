@@ -7,6 +7,7 @@ use crate::geom::V2;
 use crate::kiid::Kiid;
 use crate::sexpr::{self, List, Node};
 
+use super::line_ending::parse_line_ending;
 use super::common::{EdaText, LibId, Stroke, unescape_string};
 use super::embedded::parse_embedded;
 use super::field::{Field, FieldId, MANDATORY_FIELDS};
@@ -380,6 +381,9 @@ fn parse_shape_style(child: &List<'_>, shape: &mut Shape, stroke: &mut Stroke) -
             shape.stroke = *stroke;
         }
         "fill" => shape.fill = parse_fill(child)?,
+        "start_shape" | "end_shape" if matches!(shape.kind, ShapeKind::Arc | ShapeKind::Bezier | ShapeKind::Poly | ShapeKind::EllipseArc) => {
+            return parse_line_ending(child, &mut shape.endings);
+        }
         _ => return Ok(false),
     }
     Ok(true)

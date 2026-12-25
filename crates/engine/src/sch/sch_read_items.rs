@@ -6,6 +6,7 @@ use crate::geom::V2;
 use crate::kiid::Kiid;
 use crate::sexpr::List;
 
+use super::line_ending::parse_line_ending;
 use super::common::{FillType, LibId, LineStyle, Stroke, default_line_width};
 use super::field::{FieldId, FieldParent};
 use super::items::{Bitmap, BusAlias, BusEntry, Group, Junction, Line, LineLayer, NoConnect, RuleArea, Table, base64_decode, png_ppi};
@@ -142,6 +143,7 @@ impl SchReader {
                     fixup_sch_fill_mode(&mut polyline.fill, &polyline.stroke);
                 }
                 "uuid" => polyline.uuid = self.r.kiid(child, 0)?,
+                _ if parse_line_ending(child, &mut polyline.endings)? => {}
                 _ => return Err(parse_err(child.span.start, "Expecting pts, uuid, stroke, or fill")),
             }
         }
@@ -158,6 +160,7 @@ impl SchReader {
                 end: poly.points[1],
                 stroke: poly.stroke,
                 uuid: poly.uuid,
+                endings: poly.endings,
             })),
             _ => Ok(SchItem::Shape(poly)),
         }
@@ -166,7 +169,7 @@ impl SchReader {
     pub(super) fn parse_line(&mut self, list: &List<'_>) -> R<Line> {
         let layer = if list.name() == "bus" { LineLayer::Bus } else { LineLayer::Wire };
         let mut stroke = default_stroke();
-        let mut line = Line { layer, start: V2::ZERO, end: V2::ZERO, stroke: Stroke::new(0, LineStyle::Default), uuid: Kiid::random() };
+        let mut line = Line { endings: Default::default(), layer, start: V2::ZERO, end: V2::ZERO, stroke: Stroke::new(0, LineStyle::Default), uuid: Kiid::random() };
         for child in child_lists(list) {
             let child = child?;
             match child.name() {
@@ -245,6 +248,7 @@ impl SchReader {
                     fixup_sch_fill_mode(&mut shape.fill, &shape.stroke);
                 }
                 (_, "uuid") => shape.uuid = self.r.plain_kiid(child, 0)?,
+                (ShapeKind::Arc | ShapeKind::Bezier | ShapeKind::EllipseArc, _) if parse_line_ending(child, &mut shape.endings)? => {}
                 _ => return Err(parse_err(child.span.start, format!("Unexpected {} in {}", child.name(), list.name()))),
             }
         }

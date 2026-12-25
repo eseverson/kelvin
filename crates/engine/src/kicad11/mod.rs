@@ -5,6 +5,9 @@ mod tests;
 mod unseen;
 mod view;
 
+use crate::sch::lib_symbol::{LibItem, LibSymbol};
+use crate::sch::line_ending::has_endings;
+use crate::sch::screen::SchItem;
 use crate::pcb::shape::EdaShape;
 use crate::pcb::zone::{Zone, ZoneFillMode};
 use crate::core::pcb_item::BoardItem;
@@ -141,6 +144,30 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
     }
 }
 
+const NO_ELLIPSES: &str = "This is a KiCad 10 file, which cannot hold ellipses. Add the item to a KiCad 11 file instead.";
+const NO_LINE_ENDS: &str = "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.";
+
+pub(crate) fn refuse_in_kicad10_schematic(items: &[&SchItem], symbol: Option<&LibSymbol>, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
+    let shapes = items.iter().filter_map(|item| match item {
+        SchItem::Shape(shape) => Some(shape),
+        SchItem::RuleArea(area) => Some(&area.polyline),
+        _ => None,
+    });
+    let drawn = symbol.into_iter().flat_map(|symbol| &symbol.items).filter_map(|item| match item {
+        LibItem::Shape(shape) => Some(shape),
+        _ => None,
+    });
+    let shapes: Vec<_> = shapes.chain(drawn).collect();
+    let message = if shapes.iter().any(|shape| shape.is_ellipse()) {
+        NO_ELLIPSES
+    } else if shapes.iter().any(|shape| has_endings(&shape.endings)) || items.iter().any(|item| matches!(item, SchItem::Line(line) if has_endings(&line.endings))) {
+        NO_LINE_ENDS
+    } else {
+        return None;
+    };
+    (!kicad11()).then_some(message)
+}
+
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
     let drawings: &[Drawing] = match item {
         BoardItem::Drawing(drawing) => std::slice::from_ref(drawing),
@@ -154,9 +181,9 @@ pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool
     };
     let has = |wanted: fn(&EdaShape) -> bool| drawings.iter().any(|drawing| matches!(drawing, Drawing::Shape(shape) if wanted(&shape.base)));
     let message = if has(EdaShape::is_ellipse) {
-        "This is a KiCad 10 file, which cannot hold ellipses. Add the item to a KiCad 11 file instead."
+        NO_ELLIPSES
     } else if has(EdaShape::has_line_endings) {
-        "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead."
+        NO_LINE_ENDS
     } else if zones.iter().any(|zone| zone.fill_mode == ZoneFillMode::CopperThieving) {
         "This is a KiCad 10 file, which cannot hold copper thieving zones. Add the item to a KiCad 11 file instead."
     } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout))) {
