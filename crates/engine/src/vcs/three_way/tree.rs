@@ -120,7 +120,6 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
     let base_map: HashMap<&Key, &List> = base_items.iter().map(|(key, list)| (key, *list)).collect();
     let our_map: HashMap<&Key, &List> = our_items.iter().map(|(key, list)| (key, *list)).collect();
     let their_map: HashMap<&Key, &List> = their_items.iter().map(|(key, list)| (key, *list)).collect();
-    let library = o.name() == "kicad_symbol_lib";
 
     let mut report = |key: &Key, mine: Option<&List>, other: Option<&List>, fields: Vec<String>| {
         let shown = mine.or(other).expect("a clash has a version");
@@ -145,11 +144,7 @@ pub fn join_tree(base: &str, ours: &str, theirs: &str, take: &Take) -> Result<Jo
         match (base_map.get(key), their_map.get(key)) {
             (Some(was), Some(other)) => {
                 let mut item = Item { side, fields: Vec::new() };
-                if library && key.name == "symbol" {
-                    whole(&sources, mine, was, other, &mut item, "drawing", &mut edits);
-                } else {
-                    node(&sources, mine, was, other, &mut item, &mut edits);
-                }
+                node(&sources, mine, was, other, &mut item, &mut edits);
                 if !item.fields.is_empty() {
                     report(key, Some(mine), Some(other), item.fields);
                 }
@@ -345,7 +340,7 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
     let their_map: HashMap<&Key, &List> = their_items.iter().map(|(key, list)| (key, *list)).collect();
     let geometry = geometry_clash(o, b, t);
     let take_geometry = geometry && item.clash("shape");
-    let entries = o.name() == "lib_symbols";
+    let symbol = o.name() == "symbol";
 
     for (key, mine) in &our_items {
         if geometry && matches!(key.name, "start" | "mid" | "end") {
@@ -355,7 +350,7 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
             continue;
         }
         match (base_map.get(key), their_map.get(key)) {
-            (Some(was), Some(other)) if entries => whole(sources, mine, was, other, item, "library symbol", edits),
+            (Some(was), Some(other)) if symbol && key.name == "symbol" => whole(sources, mine, was, other, item, "drawing", edits),
             (Some(was), Some(other)) => node(sources, mine, was, other, item, edits),
             (Some(was), None) => {
                 if same(was, mine) || item.clash(&field_name(mine)) {

@@ -10,7 +10,7 @@
 ## Decisions
 - Clashes are asked before git writes anything, so cancel needs no restore.
 - `pull.rebase=true` keeps the old behaviour (no joining).
-- Track, arc and wire geometry is one field; point lists and library symbols are taken whole.
+- Track, arc and wire geometry is one field; point lists and a symbol's drawing units are taken whole.
 
 ## Evidence
 - 200 random pairs: `~/kelvin-build/026/merge/prove.py` on the box (numbers in the report).
