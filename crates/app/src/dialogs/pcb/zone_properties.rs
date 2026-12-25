@@ -215,8 +215,10 @@ fn shown(values: &Values, name: &str) -> bool {
         "hatch_orientation" | "hatch_width" | "hatch_gap" | "smoothing_level" | "smoothing_value" | "hatch_offsets" => text(values, "fill_mode") == "hatched",
         "net" => text(values, "fill_mode") != "thieving",
         "thieving_pattern" | "thieving_gap" | "thieving_stagger" | "thieving_orientation" => text(values, "fill_mode") == "thieving",
-        "thieving_size" => text(values, "fill_mode") == "thieving" && text(values, "thieving_pattern") != "hatch",
-        "thieving_line_width" => text(values, "fill_mode") == "thieving" && text(values, "thieving_pattern") == "hatch",
+        "thieving_size" | "thieving_line_width" => {
+            let hatched = values.get("thieving_pattern").and_then(Value::as_str) == Some("hatch");
+            text(values, "fill_mode") == "thieving" && hatched == (name == "thieving_line_width")
+        }
         "island_removal" => !text(values, "net").is_empty(),
         "min_island_area" => !text(values, "net").is_empty() && text(values, "island_removal") == "area",
         "gap" => text(values, "strategy") == "bounding_hull",
