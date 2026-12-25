@@ -477,6 +477,11 @@ mod tests {
         let eleven = parse_archive(&zip(&[("e.kicad_sym", new_shapes)])).unwrap();
         let refused = import_archive(&library, &eleven, &Pick::default()).expect_err("KiCad 10 could not open the library").to_string();
         assert!(refused.contains("cannot hold ellipses") && !library.symbol_file().exists(), "{refused}");
+        let mapped = r#"(kicad_symbol_lib (version 20261130) (generator "kicad_symbol_editor") (generator_version "11.0")
+(symbol "M" (property "Reference" "Q") (property "Value" "M") (associated_footprints (footprint "F:P" (map "m"))) (pin_maps (pin_map "m" (entry "B" "1"))) (symbol "M_1_1" (pin passive line (at 0 0 0) (length 1.27) (name "B") (number "B")))))
+"#;
+        let refused = import_archive(&library, &parse_archive(&zip(&[("m.kicad_sym", mapped)])).unwrap(), &Pick::default()).expect_err("the pins would join the wrong pads").to_string();
+        assert!(refused.contains("map of its pins to pads") && !library.symbol_file().exists(), "{refused}");
         let ellipse = r#"(fp_ellipse (center 0 0) (major_radius 2) (minor_radius 1) (rotation_angle 0) (stroke (width 0.1) (type solid)) (fill no) (layer "F.SilkS")) (pad"#;
         let drawn = footprint("Y", "0").replace("20241229", "20261217").replacen("(pad", ellipse, 1);
         let refused = import_archive(&library, &parse_archive(&zip(&[("y.kicad_mod", &drawn)])).unwrap(), &Pick::default()).expect_err("KiCad 10 could not open the footprint").to_string();

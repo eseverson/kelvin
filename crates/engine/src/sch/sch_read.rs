@@ -58,6 +58,7 @@ fn keep_origin(screen: &mut Screen, view: View, source: &str) {
     }
     let base = write_schematic(screen);
     screen.kicad11 = Some(Arc::new(view.origin(source, base)));
+    crate::kicad11::mark_pad_maps(source, screen.lib_symbols.values_mut());
     crate::sch::variant_override::apply(screen, source);
 }
 

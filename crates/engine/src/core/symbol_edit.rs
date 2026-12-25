@@ -436,6 +436,7 @@ fn lib_symbol_duplicate(commit: &mut Commit, args: &Args) -> Result<(), CommandE
     let mut copy = symbol_in(lib, args.text("symbol"))?.clone();
     copy.name = unique_name(lib, &copy.name);
     copy.lib_id.item_name = copy.name.clone();
+    files::fits_library(lib, &copy)?;
     renew_ids(&mut copy);
     commit.set_library_symbol(doc, &copy.name.clone(), Some(copy));
     Ok(())
