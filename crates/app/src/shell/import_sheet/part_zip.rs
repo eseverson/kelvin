@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use kelvin_engine::parts::archive::{Archive, ArchiveReport, Found, Pick, import_archive, plan_archive, read_archive};
+use kelvin_engine::parts::check::Verification;
 use kelvin_engine::parts::{PartError, PartLibrary};
 
 use crate::shell::confirm::{self, Dialog, Icon, Reply};
@@ -21,16 +22,25 @@ fn refuse(s: &mut State, why: impl Into<String>) {
     s.say(Kind::Refusal { near: None }, "Part not added", why.into());
 }
 
-fn row(library: &PartLibrary, archive: &Archive, part: &Found) -> Vec<String> {
-    let pick = Pick { part: Some(part.name.clone()), replace: true, ..Pick::default() };
-    let check = match plan_archive(library, archive, &pick).ok().and_then(|planned| planned.report.verification) {
-        Some(checks) if checks.pins_without_pad.is_empty() && checks.pads_without_pin.is_empty() => format!("{} pins match {} pads", checks.pins, checks.pads),
-        Some(checks) => format!("{} pins or pads do not match", checks.pins_without_pad.len() + checks.pads_without_pin.len()),
-        None => "not checked".to_owned(),
+fn checked(checks: Option<&Verification>) -> String {
+    let Some(checks) = checks else { return "Pins and pads not checked".to_owned() };
+    let mismatched = checks.pins_without_pad.len() + checks.pads_without_pin.len();
+    let warnings = checks.symbol_messages.len() + checks.footprint_messages.len();
+    let mut text = if mismatched == 0 {
+        format!("{} pins match {} pads", checks.pins, checks.pads)
+    } else {
+        format!("Pins and pads differ: {}", checks.pins_without_pad.iter().chain(&checks.pads_without_pin).cloned().collect::<Vec<_>>().join(", "))
     };
-    let footprint = part.footprint.clone().unwrap_or_else(|| "none".to_owned());
-    let model = if part.model.is_some() { "yes" } else { "no" };
-    vec![part.name.clone(), footprint, model.to_owned(), check]
+    if warnings > 0 {
+        text.push_str(&format!(", {warnings} library warning{}", if warnings == 1 { "" } else { "s" }));
+    }
+    text
+}
+
+fn check_of(library: &PartLibrary, archive: &Archive, part: &Found) -> String {
+    let pick = Pick { part: Some(part.name.clone()), replace: true, ..Pick::default() };
+    let planned = plan_archive(library, archive, &pick).ok();
+    checked(planned.as_ref().and_then(|planned| planned.report.verification.as_ref()))
 }
 
 pub fn dropped(s: &mut State, file: &Path) {
@@ -40,22 +50,28 @@ pub fn dropped(s: &mut State, file: &Path) {
         Err(why) => return refuse(s, why),
     };
     let parts = archive.parts();
-    let rows = parts.iter().map(|part| row(&library, &archive, part)).collect();
     let file_name = file.file_name().map_or_else(|| file.display().to_string(), |name| name.to_string_lossy().into_owned());
-    let message = match parts.len() {
-        1 => format!("{file_name} holds one part. It goes into the project library kelvin-parts."),
-        count => format!("{file_name} holds {count} parts. Pick one. It goes into the project library kelvin-parts."),
+    let message = match parts.as_slice() {
+        [part] => format!(
+            "{file_name} holds {}.\nFootprint: {}\n3D model: {}\n{}\nIt goes into the project library kelvin-parts.",
+            part.name,
+            part.footprint.as_deref().unwrap_or("none"),
+            if part.model.is_some() { "yes" } else { "none" },
+            check_of(&library, &archive, part),
+        ),
+        _ => format!("{file_name} holds {} parts. Pick one. It goes into the project library kelvin-parts.", parts.len()),
     };
+    let rows: Vec<Vec<String>> = parts.iter().map(|part| vec![part.name.clone(), check_of(&library, &archive, part)]).collect();
     let dialog = Dialog::new(TITLE, &message, move |s, answer| {
         if answer.reply != Reply::Ok {
             return;
         }
-        let Some(part) = answer.choice.and_then(|at| parts.get(at)) else { return };
+        let Some(part) = parts.get(answer.choice.unwrap_or(0)) else { return };
         add(s, archive, Pick { part: Some(part.name.clone()), ..Pick::default() });
     })
-    .choices(&["Part", "Footprint", "3D model", "Pins and pads"], rows, 0)
     .icon(Icon::Question)
     .buttons(&[(Reply::Ok, "Add and place"), (Reply::Cancel, "Cancel")], Some(Reply::Ok));
+    let dialog = if rows.len() > 1 { dialog.choices(&["Part", "Pins and pads"], rows, 0) } else { dialog };
     confirm::show(s, dialog);
 }
 
@@ -96,13 +112,11 @@ fn ask_taken(s: &mut State, archive: Archive, pick: Pick, names: &[String]) {
 fn place(s: &mut State, report: &ArchiveReport) {
     let Some(engine) = s.engine.as_mut() else { return };
     engine.reread_parts_library();
-    let mut detail = match &report.verification {
-        Some(checks) if checks.clean() => format!("{} pins and {} pads checked.", checks.pins, checks.pads),
-        Some(_) => "The part check reports problems. Open it in the editors before use.".to_owned(),
-        None => "Not checked: the file has no symbol and footprint pair.".to_owned(),
-    };
+    let mut detail = format!("{}.", checked(report.verification.as_ref()));
     for note in &report.notes {
-        detail.push_str(&format!(" {}.", note.trim_end_matches('.')));
+        let mut letters = note.chars();
+        let first: String = letters.next().map(|first| first.to_uppercase().collect()).unwrap_or_default();
+        detail.push_str(&format!(" {first}{}.", letters.as_str().trim_end_matches('.')));
     }
     s.say(Kind::Info, format!("Added {} to kelvin-parts", report.name), detail);
     let board = matches!(s.ui.view, View::Board | View::Footprint);

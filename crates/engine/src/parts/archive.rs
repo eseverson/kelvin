@@ -273,7 +273,7 @@ impl Archive {
             .into_iter()
             .flatten()
             .find_map(|wanted| self.models.iter().find(|(name, _)| name.eq_ignore_ascii_case(wanted)))
-            .or_else(|| self.models.first().filter(|_| self.models.len() == 1 || self.symbols.len().max(self.footprints.len()) == 1))
+            .or_else(|| self.models.iter().min_by_key(|(name, _)| (name.len(), name)).filter(|_| self.models.len() == 1 || self.symbols.len().max(self.footprints.len()) == 1))
     }
 
     pub fn parts(&self) -> Vec<Found> {
