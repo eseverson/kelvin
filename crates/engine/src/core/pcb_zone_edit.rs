@@ -208,7 +208,15 @@ pub(super) fn edit_zones(commit: &mut Commit, args: &Args, ids: Vec<Kiid>) -> Re
             set_given(&mut zone.net, net.filter(|_| !zone.is_rule_area));
             set_given(&mut zone.locked, args.opt_bool("locked"));
             if let Some(mode) = args.opt_text("fill_mode") {
-                zone.fill_mode = if mode == "hatched" { ZoneFillMode::HatchPattern } else { ZoneFillMode::Polygons };
+                zone.fill_mode = match (mode, zone.fill_mode) {
+                    ("hatched", _) => ZoneFillMode::HatchPattern,
+                    (_, ZoneFillMode::CopperThieving) => ZoneFillMode::CopperThieving,
+                    _ => ZoneFillMode::Polygons,
+                };
+            }
+            if zone.fill_mode == ZoneFillMode::CopperThieving {
+                zone.net = 0;
+                zone.set_layer_set(Lset::of(&[zone.first_layer()]));
             }
             if let Some(angle) = args.opt_number("hatch_orientation") {
                 zone.hatch_orientation = EdaAngle(angle).normalize180().0;

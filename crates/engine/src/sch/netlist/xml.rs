@@ -17,7 +17,7 @@ use crate::sch::symbol::Variant;
 use crate::sch::symbol::Symbol;
 
 use super::{EESCHEMA_TOOL, Netlist};
-use super::base::{SymbolRef, field_text};
+use super::base::SymbolRef;
 use super::xnode::{Syntax, XNode};
 
 pub const GNL_LIBRARIES: u32 = 1 << 0;
