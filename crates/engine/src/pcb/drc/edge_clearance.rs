@@ -306,11 +306,9 @@ impl EdgeClearance<'_, '_> {
             }
         }
         let epsilon = self.epsilon;
-        let nearest_edge = self
-            .tree
-            .objects_at(nearest_edge_pt, EDGE_CUTS, epsilon)
-            .into_iter()
-            .find(|&edge| self.edge_hit_test(edge, nearest_edge_pt, epsilon));
+        let pcb = self.run.board.board;
+        let mut hit = self.tree.objects_at(nearest_edge_pt, EDGE_CUTS, epsilon).into_iter().filter(|&edge| self.edge_hit_test(edge, nearest_edge_pt, epsilon));
+        let nearest_edge = if pcb.kicad11.is_some() { hit.min_by_key(|&edge| self.tree.edges[edge].source.uuid(pcb)) } else { hit.next() };
         let Some(edge) = nearest_edge else { return };
         let board = self.run.board;
         let source = self.tree.edges[edge].source;
