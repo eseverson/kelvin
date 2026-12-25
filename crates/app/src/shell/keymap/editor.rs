@@ -230,7 +230,7 @@ impl Editor {
             let message = format!(
                 "'{}' is already assigned to '{}' in section '{}'. Both bindings are kept, but only one runs per key press. Continue?",
                 caps_of(key, KeyPlatform::current()),
-                shown_name(action),
+                self.translations.gettext(shown_name(action)),
                 get_section_name(action)
             );
             self.conflict = Some(Conflict { at, alternate, key, message });
