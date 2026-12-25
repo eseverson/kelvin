@@ -1,10 +1,12 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use kelvin_engine::core::Stamp;
 use kelvin_engine::core::variant_compare::{Change, Part, What, compare, version_names};
 use kelvin_engine::fab::versions::{self, MAIN};
 use kelvin_engine::geom::V2;
 use kelvin_engine::kiid::Kiid;
+use kelvin_engine::pcb::board::Board;
+use kelvin_engine::pcb::footprint_hull;
 use rune::{Cursor, El, col, el, row, text};
 use rune_kit::{Select, SelectAppearance};
 
@@ -24,6 +26,7 @@ pub struct VersionsState {
     to: String,
     names: Vec<String>,
     parts: Vec<Part>,
+    board_boxes: HashMap<String, (V2, V2)>,
     warnings: Vec<String>,
     stamp: Option<Stamp>,
     menu_from: bool,
@@ -55,6 +58,18 @@ fn not_fitted(part: &Part) -> bool {
 
 fn shown_name(name: &str) -> &str {
     if name.is_empty() { MAIN } else { name }
+}
+
+fn board_boxes(board: &Board, parts: &[Part]) -> HashMap<String, (V2, V2)> {
+    let owners: HashMap<Kiid, &str> = parts.iter().filter_map(|part| Some((*part.footprints.first()?, part.reference.as_str()))).collect();
+    board.footprints.iter().filter_map(|footprint| {
+        let owner = owners.get(&footprint.uuid)?;
+        let hull = footprint_hull::bounding_hull(board, footprint)?;
+        let points = hull.coutline(0).cpoints();
+        let lo = V2::new(points.iter().map(|p| p.x).min()?, points.iter().map(|p| p.y).min()?);
+        let hi = V2::new(points.iter().map(|p| p.x).max()?, points.iter().map(|p| p.y).max()?);
+        Some(((*owner).to_owned(), (lo, hi)))
+    }).collect()
 }
 
 impl State {
@@ -136,6 +151,7 @@ impl State {
             }
         }
         view.parts = compare(design, &view.from, &view.to).unwrap_or_default();
+        view.board_boxes = design.board.as_ref().map(|(_, board)| board_boxes(board, &view.parts)).unwrap_or_default();
         view.warnings = versions::warnings(design);
         view.stamp = Some(stamp);
         true
@@ -175,15 +191,7 @@ impl State {
 
     fn part_box(&self, part: &Part) -> Option<(V2, V2)> {
         match self.ui.view {
-            View::Board => {
-                let board = self.board()?;
-                let footprint = board.footprints.iter().find(|footprint| part.footprints.contains(&footprint.uuid))?;
-                let hull = kelvin_engine::pcb::footprint_hull::bounding_hull(board, footprint)?;
-                let points = hull.coutline(0).cpoints();
-                let lo = V2::new(points.iter().map(|p| p.x).min()?, points.iter().map(|p| p.y).min()?);
-                let hi = V2::new(points.iter().map(|p| p.x).max()?, points.iter().map(|p| p.y).max()?);
-                Some((lo, hi))
-            }
+            View::Board => self.versions.board_boxes.get(&part.reference).copied(),
             View::Schematic => {
                 let sheets = self.sheets.as_ref()?;
                 let path = &sheets.entries.get(sheets.current)?.path;
