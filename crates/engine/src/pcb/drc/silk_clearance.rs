@@ -29,6 +29,7 @@ use super::code::DrcCode;
 use super::edge_clearance::ALL_BASIC_ITEMS;
 use super::engine::{Constraint, DrcEngine};
 use super::item_props::{has_hole, zone_of};
+use super::off_board::Outline;
 use super::provider::DrcRun;
 use super::rtree::{boxes_overlap, entry_shape, DrcRtree, Inserted, ItemWithShape, LayerPair, LayerTrees, ParentShape};
 
@@ -223,6 +224,9 @@ pub fn run(run: &mut DrcRun) -> bool {
         items.push(item);
         true
     });
+    if let Some(outline) = Outline::of_kicad11(board) {
+        items.retain(|&item| !outline.excludes(board, item));
+    }
     let shapes = entry_shapes(run, &items, |item| item.layer_set(pcb).and(indexed));
     let mut entries = Vec::new();
     for (index, (&item, shapes)) in items.iter().zip(shapes).enumerate() {
