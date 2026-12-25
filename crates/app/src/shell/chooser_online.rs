@@ -409,6 +409,9 @@ pub fn preview(s: &State, chooser: &Chooser, width: f32, height: f32) -> Option<
 }
 
 pub fn palette_group(s: &State, prefix: Option<char>, query: &str) -> Option<Group> {
+    if s.doc.components.iter().any(|component| component.reference.eq_ignore_ascii_case(query)) {
+        return None;
+    }
     let number = PartNumber::parse(query).ok().filter(|_| prefix.is_none() && query.len() > 2 && s.tour.is_none() && s.engine.is_some())?;
     let label = format!("Add {number} from LCSC");
     let hit = Hit { target: Target::Lcsc(number.to_string()), label, matched: Vec::new(), meta: String::new(), score: 0, disabled: None };

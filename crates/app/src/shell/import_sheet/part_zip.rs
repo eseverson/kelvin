@@ -95,8 +95,9 @@ fn add(s: &mut State, archive: Archive, pick: Pick) {
 }
 
 fn ask_taken(s: &mut State, archive: Archive, pick: Pick, names: &[String]) {
-    let part = pick.part.clone().unwrap_or_default();
-    let other = format!("{part}_2");
+    let part = pick.part.as_deref().unwrap_or_default();
+    let tried = pick.name.as_deref().and_then(|name| name.rsplit_once('_')?.1.parse::<u32>().ok());
+    let other = format!("{part}_{}", tried.map_or(2, |number| number + 1));
     let message = format!("The project library already has another {}. Replacing it changes what parts that use it get from the library.", names.join(" and "));
     let dialog = Dialog::new("Part already there", &message, move |s, answer| match answer.reply {
         Reply::Ok => add(s, archive, Pick { replace: true, ..pick }),
