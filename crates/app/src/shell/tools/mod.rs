@@ -1270,7 +1270,7 @@ pub fn via_scene(s: &mut State) {
 }
 
 mod status;
-pub use status::status;
+pub use status::{status, undo_ends_gesture};
 
 pub fn image_properties_scene(s: &mut State) {
     let directory = std::env::temp_dir().join("kelvin-image-properties-scene");

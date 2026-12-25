@@ -165,6 +165,15 @@ fn signature(s: &State, rows: &[Row]) -> u64 {
     hasher.finish()
 }
 
+pub(crate) fn offer_history(s: &State) {
+    if s.away.is_some() {
+        return;
+    }
+    let elsewhere = s.ui.palette_open || super::modal_open(s);
+    let offered = |action| elsewhere || super::palette::reason_for_action(s, action).is_none();
+    rune::set_undo_menu(offered(Action::Undo), offered(Action::Redo));
+}
+
 pub(crate) fn refresh(s: &mut State) {
     let Some(handle) = &s.native_menu.handle else { return };
     if !cfg!(target_os = "macos") && !rune::is_headless() {

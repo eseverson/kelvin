@@ -374,6 +374,10 @@ impl Draw {
         points
     }
 
+    pub fn undo_steps_back(&self) -> bool {
+        self.segments.len() > 2 || (self.kind == Kind::RuleArea && self.drawing())
+    }
+
     fn undo_last_segment(&mut self) -> bool {
         if self.segments.len() <= 2 {
             return false;
@@ -1206,14 +1210,10 @@ pub fn action(s: &mut State, a: Action) -> bool {
         }
     }
     match a {
-        Action::SheetUndoSegment | Action::Delete if d.drawing() => {
-            if !d.undo_last_segment() {
-                d.segments.clear();
-            }
-        }
-        Action::Undo if d.segments.len() > 2 => {
-            d.undo_last_segment();
-        }
+        Action::SheetUndoSegment | Action::Delete if d.drawing() => if !d.undo_last_segment() {
+            d.segments.clear();
+        },
+        Action::Undo if d.undo_last_segment() => {}
         Action::SheetPosture if d.drawing() => d.switch_posture(),
         _ => return false,
     }
