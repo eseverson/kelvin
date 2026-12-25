@@ -699,3 +699,6 @@ board.origin	where is the grid zero point now|read the drill and place file refe
 item.bounding_box	how big is this footprint|width and height of the rectangle around selected parts
 pad.polygon	corner points of a copper pad|exact shape of a soldering land
 text.extents	how wide will this label be before I place it|room a string needs on the silkscreen
+board.set_signal_type	these nets are USB, make the traces the right width|set the trace width for HDMI, Ethernet or a 50 ohm antenna
+board.signal_widths	how wide must a USB pair be on this board|trace width and gap for 90 ohm on my stackup
+board.signal_marks	where is a fast trace the wrong width or over a gap in the ground plane
