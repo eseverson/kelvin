@@ -380,7 +380,7 @@ impl Plate {
 
 pub fn solve_thermal(board: &Board, setup: &Setup, options: &ThermalOptions) -> Result<ThermalResult, XrayError> {
     let stop = Stop::default();
-    heat_on(&Network::build(board, setup, &stop, None)?, board, options, &stop, None)
+    heat_on(&Network::build(board, setup, &stop, None)?, board, options, &stop, None, &mut Shapes::default())
 }
 
 struct Cooling {
@@ -431,12 +431,11 @@ fn refined(factor: &Llt<usize, f64>, entries: &[Triplet<usize, usize, f64>], rig
     None
 }
 
-pub(super) fn heat_on(network: &Network, board: &Board, options: &ThermalOptions, stop: &Stop, cold: Option<DcResult>) -> Result<ThermalResult, XrayError> {
+pub(super) fn heat_on(network: &Network, board: &Board, options: &ThermalOptions, stop: &Stop, cold: Option<DcResult>, shapes: &mut Shapes) -> Result<ThermalResult, XrayError> {
     let setup = &network.setup;
-    let mut shapes = Shapes::default();
     let cold = match cold {
         Some(cold) => cold,
-        None => network.solve(&|_, _| options.ambient_c, stop, &mut shapes)?,
+        None => network.solve(&|_, _| options.ambient_c, stop, shapes)?,
     };
     let plate = plate(board, setup, options, &cold);
     let cells = plate.grid.cells();
@@ -453,7 +452,7 @@ pub(super) fn heat_on(network: &Network, board: &Board, options: &ThermalOptions
         };
         let dc = match cold.take() {
             Some(cold) => cold,
-            None => network.solve(&at, stop, &mut shapes)?,
+            None => network.solve(&at, stop, shapes)?,
         };
         let parts = if options.part_heat { network.part_heat(&dc) } else { Vec::new() };
         let heat = plate.deposit(network, &dc, &parts);
