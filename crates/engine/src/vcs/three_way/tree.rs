@@ -314,7 +314,7 @@ fn node(sources: &Sources, o: &List, b: &List, t: &List, item: &mut Item, edits:
         whole(sources, o, b, t, item, &field_name(o), edits);
         return;
     }
-    if !same_atoms(o, t) && (same_atoms(o, b) || atoms_clash && item.clash(o.name())) {
+    if !same_atoms(o, t) && (same_atoms(o, b) || atoms_clash && item.clash(&field_name(o))) {
         for (mine, other) in atoms(o).into_iter().zip(atoms(t)) {
             let span = |atom: &sexpr::Atom| atom.start..atom.start + atom.raw.len() + if atom.quoted { 2 } else { 0 };
             edits.push((span(mine), sources.theirs[span(other)].to_owned()));

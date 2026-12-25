@@ -19,6 +19,7 @@ struct Asked {
     files: Vec<PathBuf>,
     out: PathBuf,
     name: PathBuf,
+    shown: PathBuf,
     take: Take,
     check: bool,
 }
@@ -47,11 +48,12 @@ fn asked(args: &[String]) -> Result<Asked, String> {
         return Err(USAGE.to_owned());
     }
     let out = out.ok_or_else(|| USAGE.to_owned())?;
+    let shown = name.clone().unwrap_or_else(|| out.clone());
     let name = name.unwrap_or_else(|| if is_design_file(&files[1]) { files[1].clone() } else { out.clone() });
     if !is_design_file(&name) {
         return Err(format!("{} is not a .kicad_pcb, .kicad_sch, .kicad_sym or .kicad_mod file. Name its real path with --path.", name.display()));
     }
-    Ok(Asked { files, out, name, take, check })
+    Ok(Asked { files, out, name, shown, take, check })
 }
 
 fn join(asked: &Asked) -> Result<(i32, String), String> {
@@ -76,10 +78,10 @@ fn join(asked: &Asked) -> Result<(i32, String), String> {
         }
     }
     if open.is_empty() {
-        said.push_str(&format!("Joined into {}.\n", asked.out.display()));
+        said.push_str(&format!("Joined {}.\n", asked.shown.display()));
         return Ok((0, said));
     }
-    said.push_str(&format!("You both changed these, {} has your version of them:\n{}\n", asked.out.display(), open.join("\n")));
+    said.push_str(&format!("You both changed these, {} has your version of them:\n{}\n", asked.shown.display(), open.join("\n")));
     said.push_str("Run again with --take ours or --take theirs, or choose one by one in Kelvin.\n");
     Ok((1, said))
 }
