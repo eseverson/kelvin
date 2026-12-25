@@ -1,5 +1,6 @@
 // Port of KiCad 10.0.8 eeschema/sch_shape.cpp (SCH_SHAPE::Plot) and eeschema/sch_rule_area.cpp (SCH_RULE_AREA::Plot).
 
+use crate::geom::shape_poly_set::ShapePolySet;
 use crate::font;
 use crate::geom::{V2, V2D};
 use crate::plot::Plotter;
@@ -17,6 +18,7 @@ use crate::sch::line_ending::has_endings;
 use super::{PlotContext, color4d, effective_lib_pen_width, effective_pen_width, transform_coordinate};
 
 pub(in crate::sch) const SCH_MAX_ERROR: i32 = 200;
+const LIB_DEFAULT_LINE_WIDTH: i32 = 6 * 254;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Frame {
@@ -88,10 +90,16 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
         match fill {
             FillT::FilledShape => return,
             FillT::Hatch | FillT::ReverseHatch | FillT::CrossHatch => {
+                let kicad11 = ctx.screen().kicad11.is_some();
+                if kicad11 {
+                    color = color4d(shape.fill.color);
+                }
                 if !color_mode || color == Color4d::UNSPECIFIED {
                     color = ctx.render.layer_color(frame.layer);
                 }
-                color.a *= 0.4;
+                if !kicad11 {
+                    color.a *= 0.4;
+                }
             }
             FillT::FilledWithColor => {
                 if !color_mode && pen_size > 0 {
@@ -127,6 +135,7 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
     }
     plotter.set_color(&color);
     if background && matches!(fill, FillT::Hatch | FillT::ReverseHatch | FillT::CrossHatch) {
+        plot_hatching(plotter, shape, fill, ctx, frame);
         return;
     }
     plotter.set_current_line_width(pen_size, None);
@@ -155,6 +164,36 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
         ShapeKind::Poly | ShapeKind::Bezier | ShapeKind::Ellipse | ShapeKind::EllipseArc => plotter.plot_poly(&pt_list, fill, pen_size, None),
     }
     plotter.set_dash(pen_size, LineStyle::Solid);
+}
+
+fn plot_hatching(plotter: &mut dyn Plotter, shape: &Shape, fill: FillT, ctx: &PlotContext, frame: &Frame) {
+    let effective = match shape.stroke.width {
+        width @ 1.. => width,
+        0 if frame.in_lib_symbol => LIB_DEFAULT_LINE_WIDTH,
+        0 => ctx.settings.default_line_width,
+        _ => 0,
+    };
+    let line_width = effective / 2;
+    let kicad11 = ctx.screen().kicad11.is_some();
+    let mut eda = shape.to_eda();
+    eda.fill = match fill {
+        FillT::Hatch => crate::pcb::shape::FillType::Hatch,
+        FillT::ReverseHatch => crate::pcb::shape::FillType::ReverseHatch,
+        _ => crate::pcb::shape::FillType::CrossHatch,
+    };
+    if let Some(outline) = eda.poly.first_mut().and_then(|polygon| polygon.first_mut()) {
+        outline.closed = kicad11 && shape.points.len() > 2;
+    }
+    let hatching = eda.hatching_sized(line_width, line_width * 40, kicad11, &ShapePolySet::new(), SCH_MAX_ERROR);
+    for polygon in hatching.cpolygons() {
+        let Some(outline) = polygon.first() else { continue };
+        let mut points: Vec<V2> = outline.cpoints().to_vec();
+        if kicad11 {
+            points.iter_mut().for_each(|point| *point = frame.point(*point));
+        }
+        points.extend(points.first().copied());
+        plotter.plot_poly(&points, FillT::FilledShape, 0, None);
+    }
 }
 
 fn plot_open_shape(plotter: &mut dyn Plotter, shape: &Shape, fill: FillT, pen_size: i32) {
