@@ -1530,7 +1530,7 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Reason class: cannot exist outside KiCad's own program (the entry opens Kelvin's About dialog)
 - KiCad source: `common/tool/actions.cpp`, `ACTIONS::about`; the `kicad.mo` catalogs.
 - KiCad does: the entry reads "About KiCad", translated by the catalog of the language.
-- Kelvin does: the entry and its Search command read "About Kelvin" (action id `common.SuiteControl.about` unchanged). KiCad's catalogs do not have that message, so `Translations::set_language` adds Kelvin's own translation of it (`crates/engine/src/i18n/kelvin_messages.rs`) to the catalog that it loads.
+- Kelvin does: the entry, its Search command and its row in the Hotkeys list read "About Kelvin" (action id `common.SuiteControl.about` unchanged). KiCad's catalogs do not have that message, so `Translations::set_language` adds Kelvin's own translation of it (`crates/engine/src/i18n/kelvin_messages.rs`) to the catalog that it loads.
 - Outputs: no file format, number or order differs.
 - Decided: pending the orchestrator's review.
 
