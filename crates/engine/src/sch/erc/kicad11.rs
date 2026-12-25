@@ -33,7 +33,7 @@ impl Erc<'_, '_> {
                     }
                     _ => continue,
                 };
-                let once = code == ErcCode::EmptyLabelName || symbols.insert((code, item.index));
+                let once = code != ErcCode::EmptyPowerValue || symbols.insert(item.index);
                 if once && self.enabled(code) {
                     found.push((code, id as ItemId, sheet));
                 }
