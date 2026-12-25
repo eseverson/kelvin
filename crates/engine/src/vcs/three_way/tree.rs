@@ -44,6 +44,24 @@ pub struct Clash {
 }
 
 impl Clash {
+    pub fn excerpts(&self) -> [String; 2] {
+        let words = |version: &Version| version.text.as_deref().map(|text| text.split_whitespace().collect::<Vec<_>>().join(" ").replace(" )", ")"));
+        let [ours, theirs] = [words(&self.ours), words(&self.theirs)];
+        let shared = match (&ours, &theirs) {
+            (Some(ours), Some(theirs)) => ours.chars().zip(theirs.chars()).take_while(|(a, b)| a == b).count(),
+            _ => 0,
+        };
+        [ours, theirs].map(|text| {
+            let Some(text) = text else { return "deleted".to_owned() };
+            let from = text.chars().take(shared).collect::<String>().rfind('(').unwrap_or(0);
+            let mut shown: String = text[from..].chars().take(120).collect();
+            if from + shown.len() < text.len() {
+                shown.push_str("...");
+            }
+            shown
+        })
+    }
+
     pub fn summary(&self) -> String {
         match (&self.ours.text, &self.theirs.text) {
             (None, _) => format!("{}: you deleted it, they changed it", self.name),

@@ -172,8 +172,10 @@ fn unmerged(engine: &Engine, permissions: &Permissions, reach: &Reach, out: &mut
     };
     let listed = listed.map_err(failed)?;
     let Some(take) = asked.take else {
-        let shown = |text: &Option<String>| text.as_deref().map_or_else(|| "deleted".to_owned(), squeezed);
-        let rows: Vec<Value> = listed.clashes.iter().map(|clash| json!({ "in": clash.name, "ours": shown(&clash.ours.text), "theirs": shown(&clash.theirs.text) })).collect();
+        let rows: Vec<Value> = listed.clashes.iter().map(|clash| {
+            let [ours, theirs] = clash.excerpts();
+            json!({ "in": clash.name, "ours": ours, "theirs": theirs })
+        }).collect();
         return Ok(json!({ "file": asked.file, "conflicts": rows, "next": "kelvin.conflicts({file, take}) with \"ours\" or \"theirs\" for each row in order" }));
     };
     permissions.require(Permission::ProjectWrite, CALL)?;
