@@ -101,7 +101,7 @@ fn one(source: &Path, from: &Path, into: &Path) -> FolderRow {
                 ("differences", 1) => "1 difference".to_owned(),
                 ("differences", count) => format!("{count} differences"),
                 _ if check.old_files.is_some() => "Not checked: files are from another version".to_owned(),
-                _ => "Not checked: no old files".to_owned(),
+                _ => "Not checked: no Gerber files beside it".to_owned(),
             };
             FolderRow { source: source.to_path_buf(), project: Some(project), outcome, line: format!("{shown}: {said}{}", check.summary), name: shown.to_string(), state, check: Some(check) }
         }
