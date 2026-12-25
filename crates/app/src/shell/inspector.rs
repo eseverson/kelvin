@@ -325,6 +325,14 @@ fn entry_row(s: &State, i: usize) -> El {
     }
 }
 
+impl State {
+    pub(in crate::shell) fn show_inspector(&mut self) {
+        self.ui.panels = true;
+        self.ui.inspector_open = true;
+        self.vcs.open = false;
+    }
+}
+
 fn title(s: &State, sel: &Selection, c: &Colors) -> El {
     super::parts::header_bar(
         c,

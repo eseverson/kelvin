@@ -8,6 +8,8 @@ use kelvin_engine::geom::corner_strategy::CornerStrategy;
 use kelvin_engine::geom::shape::ARC_LOW_DEF;
 use kelvin_engine::geom::shape_poly_set::ShapePolySet;
 use kelvin_engine::kiid::Kiid;
+use kelvin_engine::sch::field::FieldId;
+use kelvin_engine::sch::screen::SchItem;
 use rune::{Align, Cursor, El, PointerEvent, Tx, col, el, text};
 use serde_json::json;
 
@@ -299,6 +301,14 @@ impl State {
         Some(Selection { members: Vec::new(), remaining: 0, kind, reference, value, groups, actions, stand_in: None })
     }
 
+    fn drawn_value(&self, id: Kiid) -> Option<&str> {
+        let (View::Schematic, Some(sheets), Some(schematic)) = (self.ui.view, &self.sheets, &self.engine.as_ref()?.design().schematic) else { return None };
+        sheets.screen(schematic).items.iter().find_map(|item| match item {
+            SchItem::Symbol(symbol) if symbol.uuid == id => symbol.fields.iter().find(|field| field.id == FieldId::Value).map(|field| field.text.text.as_str()),
+            _ => None,
+        })
+    }
+
     fn selection_member(&self, first: Kiid) -> Option<SelectionMember> {
         let engine = self.engine.as_ref()?;
         let (kind, label) = match self.ui.view {
@@ -315,7 +325,7 @@ impl State {
         let component = self.doc.components.iter().find(|c| c.footprint_id == Some(first) || c.symbols.iter().any(|r| r.id == first));
         let kind = title_case(&kind);
         let (reference, value) = match component {
-            Some(c) => (c.reference.clone(), c.value.clone()),
+            Some(c) => (c.reference.clone(), self.drawn_value(first).unwrap_or(&c.value).to_owned()),
             None => (label, String::new()),
         };
         Some(SelectionMember { id: first, kind, reference, value })

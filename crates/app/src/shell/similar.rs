@@ -66,8 +66,7 @@ impl State {
         let Some(mut found) = found else {
             return self.say(Kind::Refusal { near: None }, "Find similar", "Select one part, track, via, pad, symbol, label or text first.");
         };
-        self.ui.panels = true;
-        self.ui.inspector_open = true;
+        self.show_inspector();
         found.reveal = true;
         self.similar = Some(Box::new(found));
     }

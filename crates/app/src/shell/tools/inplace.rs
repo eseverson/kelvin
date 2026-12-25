@@ -280,6 +280,7 @@ fn input_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
 pub fn poll(s: &mut State, tx: &mut Tx) -> bool {
     let started = s.tools.inplace.pending.is_some();
     if let Some(name) = s.tools.inplace.pending.take() {
+        s.show_inspector();
         s.begin_edit(name, tx);
         tx.focus_when_shown(inspector::FIELD, true);
         s.tools.inplace.typing = s.ui.inspect.row.is_some();
