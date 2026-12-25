@@ -116,7 +116,7 @@ pub mod model;
 mod first_picture;
 pub(crate) mod launch;
 pub mod open;
-pub(crate) mod palette; mod lens; mod xray; mod crosstalk; mod versions; mod factory_versions;
+pub(crate) mod palette; mod lens; mod xray; mod crosstalk; mod versions; mod factory_versions; mod similar;
 mod pcb;
 mod ratsnest;
 mod probe;
@@ -513,7 +513,7 @@ pub struct State {
     Tab pub sheet_pin: Option<sheet_pin::Prompt>,
     Tab pub confirm: confirm::Confirm,
     Tab panic_reported: bool,
-    Tab pub focus_items: Vec<Kiid>, Tab pub lens: lens::LensState, Tab pub xray: Box<xray::XrayState>, Tab pub crosstalk: Box<crosstalk::CrosstalkState>, Tab pub versions: Box<versions::VersionsState>,
+    Tab pub focus_items: Vec<Kiid>, Tab pub lens: lens::LensState, Tab pub xray: Box<xray::XrayState>, Tab pub crosstalk: Box<crosstalk::CrosstalkState>, Tab pub versions: Box<versions::VersionsState>, Tab pub similar: Option<Box<similar::Similar>>,
     Tab pub sheet_sync: Option<sheet_sync::Dialog>,
     Tab pub ds: Option<Box<drawing_sheet_editor::Editor>>,
     Tab pub viewer3d: Box<viewer3d::Viewer3d>,
@@ -832,7 +832,7 @@ impl State {
             sheet_pin: None,
             confirm: confirm::Confirm::default(),
             panic_reported: false,
-            focus_items: Vec::new(), lens: Default::default(), xray: Default::default(), crosstalk: Default::default(), versions: Default::default(),
+            focus_items: Vec::new(), lens: Default::default(), xray: Default::default(), crosstalk: Default::default(), versions: Default::default(), similar: None,
             sheet_sync: None,
             ds: None,
             viewer3d: Box::default(),

@@ -22,6 +22,7 @@ pub(super) const ALTIUM: &[Entry] = &[
     ("common.Control.zoomFitScreen", None, "v d; ctrl+pagedown"),
     ("common.Control.zoomFitObjects", None, "v f"),
     ("common.Interactive.unselectAll", BOARD, "x a"),
+    ("kelvin.Select.similar", None, "shift+f"),
     ("pcbnew.EditorControl.boardSetup", None, "d r"),
     ("eeschema.EditorControl.annotate", None, "t a"),
     ("common.SuiteControl.openPreferences", None, "t p; mod+comma"),

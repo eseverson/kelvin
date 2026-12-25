@@ -563,6 +563,7 @@ board.select_point	what is under this coordinate on the PCB
 board_item.edit_points	handles available for reshaping a board shape
 sch_item.edit_points	handles available for reshaping a schematic shape
 board_item.vertices	read the corner coordinates of a zone outline
+select.similar	everything like this part, track or symbol|pick all parts with the same value or footprint to change them together
 board.select_net	all copper belonging to one signal|connected tracks and pads by net
 board.generators	list tuned serpentines and their lengths
 board.select_sheet	components and copper belonging to one schematic block

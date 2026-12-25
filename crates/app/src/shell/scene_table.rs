@@ -143,7 +143,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("zone-properties", |s| stage::zone_scene(s, false)),
     ("zone-properties-hatched", |s| stage::zone_scene(s, true)),
     ("convert-to-zone", convert_zone_scene),
-    ("filter-selection", filter_selection_scene),
+    ("filter-selection", filter_selection_scene), ("find-similar", |s| super::similar::scene(s, "parts")), ("find-similar-tracks", |s| super::similar::scene(s, "tracks")), ("find-similar-edit", |s| super::similar::scene(s, "edit")), ("find-similar-symbols", |s| super::similar::scene(s, "symbols")),
     ("schematic-selection-filter", tools::filter::schematic_scene),
     ("selection-filter-docked", tools::filter::docked_scene),
     ("selection-filter-collapsed", tools::filter::collapsed_scene),

@@ -187,6 +187,7 @@ How to read the tables:
 | Discard the previewed routes | `Ctrl+Backspace` | `⌘⌫` |
 | Update PCB from Schematic... | `F8` | `F8` |
 | Measure Tool | `Ctrl+Shift+M` | `⇧⌘M` |
+| Find similar | `Ctrl+Shift+I` | `⇧⌘I` |
 | Select All Unconnected Footprints | `O` | `O` |
 | Grab Nearest Unconnected Footprints | `Shift+O` | `⇧O` |
 | Sketch Tracks | `K` | `K` |
@@ -250,6 +251,7 @@ How to read the tables:
 | Select/Expand Connection | `Ctrl+4` | `⌘4` |
 | Select Node | `Alt+3` | `⌥3` |
 | Repeat Last Item | `Insert` | `F1` |
+| Find similar | `Ctrl+Shift+I` | `⇧⌘I` |
 | Copy the selected circuit with its board layout | `Ctrl+Alt+C` | `⌥⌘C` |
 | Find and Replace | `Ctrl+Alt+F` | `⌥⌘F` |
 | Find Next Marker | `Ctrl+Shift+F3` | `⇧⌘F3` |
@@ -398,6 +400,7 @@ Only the keys that differ from the Kelvin keys are listed. A comma means one key
 | Zoom to Fit | `Ctrl+Page Down` or `V, D` | `⌃⇟` or `V, D` |
 | Zoom to All Objects | `V, F` | `V, F` |
 | Unselect All | `X, A` | `X, A` |
+| Find similar | `Shift+F` | `⇧F` |
 | Board Setup... | `D, R` | `D, R` |
 | Annotate Schematic... | `T, A` | `T, A` |
 | Preferences... | `Ctrl+,` or `T, P` | `⌘,` or `T, P` |

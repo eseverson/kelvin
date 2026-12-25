@@ -38,6 +38,8 @@ While drawing a wire or bus, press `Backspace` to remove the last segment, press
 - **Bulk edits and annotation:** Open **Tools > Bulk Edit Symbol Fields...** to edit every symbol's fields in one table, and open **Tools > Annotate Schematic...** to number references.
 - **Duplicate, select, and replace:** Press `Ctrl+D` to duplicate the selection and `Insert` to repeat the last placed item. Press `Ctrl+4` to select the connection under the cursor, and press `Ctrl+Alt+F` for find and replace. Open the **Selection Filter** (`Alt+F`) to limit which item types a click selects.
 
+- **Find similar symbols:** Select one symbol, label or text, then press `Ctrl+Shift+I` (`Shift+Cmd+I` on macOS) or right-click and choose **Find similar…**. Choose what must match (value, footprint, library symbol, text) and press **Select**. It selects matches on the sheet in view and tells you how many are on other sheets; **Edit Symbol Fields** covers the whole project.
+
 ## Sheets
 
 The **Sheets** tree in the left sidebar lists the root sheet and its sub-sheets along with the number of items on each. Click any sheet in the tree to open it.

@@ -731,7 +731,7 @@ pub fn rows(s: &State) -> Vec<Row> {
         View::Footprint => footprint::menu(),
         _ => board_menu(),
     };
-    view_menus::with_pad_route(s, evaluate(s, &entries))
+    view_menus::with_pad_route(s, crate::shell::similar::with_menu_row(s, evaluate(s, &entries)))
 }
 
 pub const SELECTION_MENU: &str = "Selection";

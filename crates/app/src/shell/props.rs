@@ -379,6 +379,7 @@ pub fn item_actions(items: &[Picked]) -> Vec<ItemAction> {
         [one] if matches!(one.item, ItemRef::SchTextBox(_)) && one.cx().cell_column_width > 0 => vec![ItemAction::TableProperties],
         [one] if matches!(one.item, ItemRef::SchTextBox(_)) => vec![ItemAction::SyntaxHelp],
         [..] if !items.is_empty() && items.iter().all(|item| matches!(item.item, ItemRef::Track(_) | ItemRef::Via(_))) => vec![ItemAction::TrackViaProperties],
+        [_, _, ..] if items.iter().all(|item| matches!(item.item, ItemRef::Footprint(_))) => vec![ItemAction::ChangeFootprints],
         _ => Vec::new(),
     }
 }
@@ -440,12 +441,7 @@ fn field_rows(items: &[Picked]) -> Vec<Property> {
                 Some(text) if texts.all(|t| t == Some(text)) => PropValue::Text(unescape_string(text)),
                 _ => PropValue::Mixed,
             };
-            let edit = if footprint {
-                Edit::ReadOnly(Some("Kelvin cannot set this field by name yet.".into()))
-            } else {
-                Edit::Field
-            };
-            Property { name, label: None, value, edit }
+            Property { name, label: None, value, edit: Edit::Field }
         })
         .collect()
 }

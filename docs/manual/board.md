@@ -61,6 +61,10 @@ Items snap to the active grid. Press `N` and `Shift+N` to switch to the next and
 
 Press `E` or double-click. The **Properties** panel opens with the common value ready to type: width for a track, diameter for a via, size for a pad, position for a footprint. `Enter` saves, `Tab` moves on. Press `E` again, or choose **Properties** in the right-click menu, for the full window.
 
+### Find similar
+
+Select one part, track, via, pad or text, then press `Ctrl+Shift+I` (`Shift+Cmd+I` on macOS) or right-click and choose **Find similar…**. The **Properties** panel lists what the others can share: value, footprint, side, width, size, layer, net or net class. Switch conditions on or off and watch the count. All switched-on conditions must hold. **Select** selects them all. Change a property in the panel and every selected item changes in one undo step. A property whose values differ shows as mixed and stays as it is unless you type a new value.
+
 ## Route
 
 Choose **Route** in the tool strip, or press `X` for a single track or `6` for a differential pair. Click a pad or track end to start, click to place corners, and press `End` to finish. Kelvin runs KiCad's push-and-shove router.

@@ -286,7 +286,7 @@ impl State {
             _ => (Vec::new(), Vec::new()),
         };
         if shown.len() > 1 {
-            let members: Vec<_> = shown.iter().take(10).map(|&id| self.selection_member(id).unwrap_or_else(|| SelectionMember {
+            let members: Vec<_> = shown.iter().take(if shown.len() > 10 { 3 } else { 10 }).map(|&id| self.selection_member(id).unwrap_or_else(|| SelectionMember {
                 id, kind: "Item".into(), reference: id.to_string(), value: String::new(),
             })).collect();
             return Some(Selection {
