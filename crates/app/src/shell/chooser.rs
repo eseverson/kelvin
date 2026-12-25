@@ -254,7 +254,7 @@ const PREVIEW_AFTER_POLLS: u8 = 2;
 
 fn ensure_loading(s: &mut State, kind: LibraryKind) {
     let Some(engine) = s.engine.as_ref() else { return };
-    if engine.libraries().all_loaded(kind) {
+    if engine.libraries().all_listed(kind) {
         return;
     }
     if s.waker.is_none() {
@@ -266,20 +266,20 @@ fn ensure_loading(s: &mut State, kind: LibraryKind) {
 
 fn check_libraries(s: &mut State, kind: LibraryKind) {
     match s.engine.as_ref() {
-        Some(engine) if engine.libraries().all_loaded(kind) => engine.libraries().load_all(kind),
+        Some(engine) if engine.libraries().all_listed(kind) => engine.libraries().list_all_reporting(kind, &|_| {}),
         _ => ensure_loading(s, kind),
     }
 }
 
 pub fn loading(s: &State) -> bool {
-    s.library_load.is_some() && s.chooser.as_ref().is_some_and(|chooser| s.engine.as_ref().is_some_and(|engine| !engine.libraries().all_loaded(chooser.kind())))
+    s.library_load.is_some() && s.chooser.as_ref().is_some_and(|chooser| s.engine.as_ref().is_some_and(|engine| !engine.libraries().all_listed(chooser.kind())))
 }
 
 fn units_of(libraries: &LibraryManager, hit: &SearchHit) -> i32 {
     if hit.lib_id.is_empty() || hit.unit > 0 {
         return 0;
     }
-    libraries.symbol_library(&hit.library).ok().and_then(|library| library.infos.iter().find(|info| info.name == hit.name).map(|info| info.units)).unwrap_or(0)
+    libraries.symbol_units(&hit.library, &hit.name)
 }
 
 fn with_units(libraries: &LibraryManager, hits: Vec<SearchHit>, open: &[String]) -> Vec<SearchHit> {
@@ -483,7 +483,7 @@ fn refresh_block_preview(s: &mut State, block: Option<String>) {
     }
 }
 
-fn refresh_preview(s: &mut State) {
+pub(super) fn refresh_preview(s: &mut State) {
     let Some(chooser) = s.chooser.as_mut() else { return };
     let lib_id = chooser.hit().map(|hit| hit.lib_id.clone()).filter(|id| !id.is_empty() && chooser.unfold.is_none());
     let unit = chooser.hit().map_or(1, |hit| hit.unit.max(1));
@@ -491,6 +491,13 @@ fn refresh_preview(s: &mut State) {
     if shown.is_some() && shown == chooser.previewed && chooser.blocks.is_none() {
         return;
     }
+    let (blocks, footprints) = (chooser.blocks.is_some(), chooser.footprints);
+    if let Some(lib_id) = lib_id.as_deref().filter(|_| !blocks)
+        && super::library_load::for_preview(s, lib_id, footprints)
+    {
+        return;
+    }
+    let Some(chooser) = s.chooser.as_mut() else { return };
     chooser.previewed = shown;
     let chooser = &*chooser;
     if chooser.blocks.is_some() {
@@ -912,7 +919,7 @@ pub fn view(s: &State, window_h: f32) -> Option<El> {
         (None, None, false) => "Choose Symbol",
     };
     let loaded = chooser.symbols().then(|| {
-        let digits = s.engine.as_ref().map_or(0, |engine| engine.libraries().loaded_symbol_count()).to_string();
+        let digits = s.engine.as_ref().map_or(0, |engine| engine.libraries().listed_symbol_count()).to_string();
         text(format!("{} symbols", digits.as_bytes().rchunks(3).rev().map(|group| std::str::from_utf8(group).unwrap_or_default()).collect::<Vec<_>>().join(","))).font(ty::FIGURE).color(c.ink)
     });
     let block_footer = chooser.blocks.is_some() || chooser.unfold.is_some();
