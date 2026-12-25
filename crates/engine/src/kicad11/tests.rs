@@ -118,23 +118,29 @@ fn a_rewritten_footprint_attribute_keeps_exclude_from_sim() {
 }
 
 #[test]
-fn a_footprint_with_an_ellipse_is_not_added_to_a_kicad_10_board() {
+fn a_footprint_with_a_kicad_11_only_part_is_not_added_to_a_kicad_10_board() {
     let dir = folder("place");
     std::fs::create_dir_all(dir.join("t.pretty")).expect("a library folder");
     let file = dir.join("b.kicad_pcb");
     std::fs::write(&file, "(kicad_pcb (version 20260206) (generator \"pcbnew\") (generator_version \"10.0\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)))\n").expect("the board is written");
     std::fs::write(dir.join("b.kicad_pro"), "{}").expect("the project is written");
     std::fs::write(dir.join("fp-lib-table"), "(fp_lib_table (version 7) (lib (name \"t\") (type \"KiCad\") (uri \"${KIPRJMOD}/t.pretty\") (options \"\") (descr \"\")))\n").expect("the table is written");
-    std::fs::write(dir.join("t.pretty/E.kicad_mod"), "(footprint \"E\" (version 20261031) (generator \"pcbnew\") (layer \"F.Cu\") (fp_ellipse (center 0 0) (major_radius 1) (minor_radius 1) (rotation_angle 0) (stroke (width 0.1) (type solid)) (fill no) (layer \"F.Cu\") (uuid \"77777777-7777-7777-7777-777777777777\")))\n").expect("the footprint is written");
-    let mut engine = Engine::open(&file).expect("the board opens");
-    let call = Call { command: "board.place_footprint".to_owned(), args: serde_json::json!({ "footprint": "t:E", "at": [0, 0] }) };
-    let placed = engine.apply_batch(&[call]).map(|_| ());
-    let footprints = engine.design().board.as_ref().map_or(0, |(_, board)| board.footprints.len());
+    let parts = [
+        ("(fp_ellipse (center 0 0) (major_radius 1) (minor_radius 1) (rotation_angle 0) (stroke (width 0.1) (type solid)) (fill no) (layer \"F.Cu\") (uuid \"77777777-7777-7777-7777-777777777777\"))", "cannot hold ellipses"),
+        ("(model (type extruded) (uuid \"77777777-7777-7777-7777-777777777778\") (overall_height 2) (body_pcb_gap 0) (layer auto) (material plastic) (color unspecified))", "cannot hold extruded 3D bodies"),
+    ];
+    for (part, message) in parts {
+        std::fs::write(dir.join("t.pretty/E.kicad_mod"), format!("(footprint \"E\" (version 20261031) (generator \"pcbnew\") (layer \"F.Cu\") {part})\n")).expect("the footprint is written");
+        let mut engine = Engine::open(&file).expect("the board opens");
+        let call = Call { command: "board.place_footprint".to_owned(), args: serde_json::json!({ "footprint": "t:E", "at": [0, 0] }) };
+        let placed = engine.apply_batch(&[call]).map(|_| ());
+        let footprints = engine.design().board.as_ref().map_or(0, |(_, board)| board.footprints.len());
+        let refused = placed.expect_err("KiCad 10 could not open the saved file");
+        let refused = format!("{refused:?}");
+        assert!(refused.contains(message), "{refused}");
+        assert_eq!(footprints, 0);
+    }
     std::fs::remove_dir_all(&dir).ok();
-    let refused = placed.expect_err("KiCad 10 could not open the saved file");
-    let refused = format!("{refused:?}");
-    assert!(refused.contains("cannot hold ellipses"), "{refused}");
-    assert_eq!(footprints, 0);
 }
 
 #[test]

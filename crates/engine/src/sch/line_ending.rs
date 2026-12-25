@@ -11,7 +11,7 @@ use crate::sexpr::{List, Writer};
 
 use super::common::{LineStyle, Stroke};
 use super::items::Line;
-use super::read::{R, child_lists, iu_arg, parse_err, parse_stroke};
+use super::read::{R, iu_arg, parse_err, parse_stroke};
 use super::plot::shape::SCH_MAX_ERROR;
 use super::shape::{ArcMidCache, Shape, ShapeKind, calc_arc_center_3};
 use super::write::iu;

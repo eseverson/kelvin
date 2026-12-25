@@ -180,7 +180,10 @@ pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool
         _ => &[],
     };
     let has = |wanted: fn(&EdaShape) -> bool| drawings.iter().any(|drawing| matches!(drawing, Drawing::Shape(shape) if wanted(&shape.base)));
-    let message = if has(EdaShape::is_ellipse) {
+    let extruded = matches!(item, BoardItem::Footprint(footprint) if footprint.extruded.is_some());
+    let message = if extruded {
+        "This is a KiCad 10 file, which cannot hold extruded 3D bodies. Add the item to a KiCad 11 file instead."
+    } else if has(EdaShape::is_ellipse) {
         NO_ELLIPSES
     } else if has(EdaShape::has_line_endings) {
         NO_LINE_ENDS

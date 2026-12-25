@@ -108,6 +108,7 @@ pub struct Footprint {
     pub stackup_layers: Lset,
     pub drawings: Vec<Drawing>,
     pub pads: Vec<Pad>,
+    pub extruded: Option<Box<super::extruded::ExtrudedBody>>,
     pub models: Vec<Model3d>,
     pub embedded_fonts: bool,
     pub embedded_files: EmbeddedFiles,
@@ -167,6 +168,7 @@ impl Footprint {
             stackup_layers: Lset::of(&[F_CU, IN1_CU, B_CU]),
             drawings: Vec::new(),
             pads: Vec::new(),
+            extruded: None,
             models: Vec::new(),
             embedded_fonts: false,
             embedded_files: EmbeddedFiles::new(),
@@ -452,8 +454,11 @@ impl Parser<'_> {
                     fp.pads.push(pad);
                 }
                 "model" => {
-                    let model = self.parse_3d_model()?;
-                    fp.models.push(model);
+                    if self.next()? == Tok::Left {
+                        fp.extruded = Some(Box::new(self.parse_extruded_body()?));
+                    } else {
+                        fp.models.push(self.parse_3d_model()?);
+                    }
                 }
                 "embedded_fonts" => fp.embedded_fonts = self.closing(Self::parse_bool)?,
                 "embedded_files" => self.parse_embedded_files(&mut fp.embedded_files)?,
@@ -973,6 +978,9 @@ impl Out<'_> {
         files.sort_by(|a, b| a.name.cmp(&b.name));
         if !files.is_empty() {
             self.format_embedded_files(files.into_iter(), !for_board);
+        }
+        if let Some(body) = &fp.extruded {
+            self.format_extruded_body(body);
         }
         for model in &fp.models {
             self.format_3d_model(model);

@@ -5,7 +5,7 @@ use crate::geom::util::ki_round;
 use crate::geom::seg::Seg;
 use crate::pcb::point_editor::{ArcEditMode, EditPoints, Edited, build_for_poly_outline, make_shape_points, pin_edited_corner, update_shape};
 use crate::pcb::polyline::LineChain;
-use crate::pcb::shape::{ArcMidData, EdaShape, ShapeType};
+use crate::pcb::shape::{ArcMidData, EdaShape};
 
 use super::bounding_box::{DrawingSettings, bitmap_size, sheet_pin_bbox};
 use super::items::{Bitmap, Line};

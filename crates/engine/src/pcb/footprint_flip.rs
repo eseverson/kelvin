@@ -5,6 +5,7 @@
 use crate::geom::V2;
 use crate::settings::layer_id;
 
+use super::extruded::ExtrusionLayer;
 use super::board::Board;
 use super::footprint::Footprint;
 use super::item::Drawing;
@@ -215,6 +216,11 @@ pub fn flip_footprint(board: &Board, footprint: &mut Footprint) {
             }
             _ => {}
         }
+    }
+    if let Some(body) = &mut footprint.extruded
+        && let ExtrusionLayer::Layer(layer) = body.layer
+    {
+        body.layer = ExtrusionLayer::Layer(flip_layer(board, layer));
     }
     for point in &mut footprint.points {
         point.pos = mirror_y(point.pos, centre.y);

@@ -136,7 +136,7 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
         if shape.kind == ShapeKind::EllipseArc {
             placed.points = pt_list;
         }
-        plot_open_shape(plotter, &placed, fill, pen_size, line_style);
+        plot_open_shape(plotter, &placed, fill, pen_size);
         return;
     }
     let start = frame.point(shape.start);
@@ -157,7 +157,7 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
     plotter.set_dash(pen_size, LineStyle::Solid);
 }
 
-fn plot_open_shape(plotter: &mut dyn Plotter, shape: &Shape, fill: FillT, pen_size: i32, line_style: LineStyle) {
+fn plot_open_shape(plotter: &mut dyn Plotter, shape: &Shape, fill: FillT, pen_size: i32) {
     if let Some(body) = shape.ending_body(pen_size) {
         let d = |v: V2| V2D::new(f64::from(v.x), f64::from(v.y));
         match body.kind {
