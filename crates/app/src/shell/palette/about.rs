@@ -7,13 +7,12 @@ use super::super::State;
 use super::super::dialog_shell::{Action, Body, Footer, Primary, Spec, Width, dialog};
 use super::hotkeys::chip;
 use crate::support::REPOSITORY;
-use crate::theme::{Colors, motion, radius, space, step, text as ty};
+use crate::theme::{Colors, motion, radius, size, space, step, stroke, text as ty};
 
 const WIDTH: f32 = 640.0;
 const TITLE: &str = "Kelvin";
 const WEBSITE: &str = "https://trykelvin.app/";
 const RELEASE_NOTES: &str = "Release notes";
-const FACT_NAME_W: f32 = 88.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
@@ -135,7 +134,7 @@ fn link(key: &str, label: String, c: &Colors, follow: fn(&mut State)) -> El {
         .motion(motion::FAST)
         .role("link")
         .label(label)
-        .focus_ring(2.0, 0.0, c.accent)
+        .focus_ring(stroke::RING, step::HAIR, c.focus_ring)
         .on_press(follow)
         .on_key(move |s: &mut State, ev, tx| {
             let enter = ev.key == Key::Enter;
@@ -148,7 +147,7 @@ fn link(key: &str, label: String, c: &Colors, follow: fn(&mut State)) -> El {
 
 fn fact(key: &str, name: &'static str, value: &str, c: &Colors, follow: fn(&mut State)) -> El {
     link(key, format!("{name}: {value}"), c, follow)
-        .child(text(name).font(ty::LABEL).color(c.ink_muted).w(FACT_NAME_W))
+        .child(text(name).font(ty::LABEL).color(c.ink_muted).w(size::COLUMN_S))
         .child(text(value).font(ty::LABEL_STRONG).color(c.ink))
 }
 
@@ -174,7 +173,7 @@ fn body(tab: Tab, c: &Colors) -> El {
     el().key("about-page")
         .mx(space::DIALOG_PAD)
         .padding(12.0)
-        .h(240.0)
+        .h(size::ABOUT_PAGE_H)
         .radius(radius::ROW)
         .fill(c.well)
         .border(0.5, c.rule)
