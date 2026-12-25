@@ -29,7 +29,7 @@ impl Netlist<'_> {
 
     fn write_list_of_nets_cadstar(&self, out: &mut String) {
         let mut init_net_desc_line = String::new();
-        for (net_name, pins) in self.sorted_net_pins(|name| format!("\"{name}\""), |_| true) {
+        for (net_name, pins) in self.sorted_net_pins(|name| format!("\"{name}\""), |_| true, false) {
             let mut print_ter = 0;
             for (reference, pin) in pins.iter().filter(|(reference, _)| !reference.starts_with('#')) {
                 match print_ter {

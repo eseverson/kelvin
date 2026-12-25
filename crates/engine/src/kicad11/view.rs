@@ -33,29 +33,27 @@ impl Kind {
 
 pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
     let name = child.name();
-    if matches!(name, "custom_property" | "start_shape" | "end_shape") {
+    if name == "custom_property" || matches!(name, "start_shape" | "end_shape") && !draws_line_endings(kind, parent) {
         return true;
     }
-    let first = child.atom(0).map_or("", |atom| atom.raw);
     match kind {
         Kind::Board | Kind::Footprint => match name {
             "constraint" => matches!(parent, "kicad_pcb" | "footprint"),
             "drill_chart" | "drill_map" | "stackup_table" | "grid_item" | "net_chains" => parent == "kicad_pcb",
             "link" => parent == "placement",
+            "rotate" | "opacity" => parent == "image",
             "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" => true,
             "drill_symbol_profile" => parent == "setup",
             "height" => parent == "footprint",
             "sim_electrical_type" => parent == "pad",
-            "knockout" => parent == "table_cell",
             "spec_frequency" | "dielectric_model" => parent == "layer",
-            "thieving" => parent == "fill",
-            "mode" => parent == "fill" && first == "thieving",
             "model" => child.child("type").is_some(),
             "generated" => child.child("type").and_then(|list| list.atom(0)).is_some_and(|atom| atom.raw != "tuning_pattern"),
             _ => false,
         },
         Kind::Schematic | Kind::SymbolLib => match name {
             "locked" => true,
+            "rotate" | "opacity" => parent == "image",
             "net_chain" => parent == "kicad_sch",
             "pin_maps" | "associated_footprints" => parent == "symbol",
             "passthrough" => parent == "symbol",
@@ -66,6 +64,10 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             _ => false,
         },
     }
+}
+
+fn draws_line_endings(kind: Kind, parent: &str) -> bool {
+    matches!(kind, Kind::Board | Kind::Footprint) && matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly")
 }
 
 pub(super) fn tree(source: &str) -> Result<List<'_>, ParseError> {

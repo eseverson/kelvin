@@ -21,6 +21,8 @@ pub static EDA_SHAPE: Class = Class {
         Property { name: "Line Width", group: "Shape Properties", kind: K::Int, display: Display::Size, ..D },
         Property { name: "Line Style", group: "Shape Properties", kind: K::Enum(Choices::Fixed(crate::properties::enums::LINE_STYLE)), ..D },
         Property { name: "Line Color", group: "Shape Properties", kind: K::Color, hidden: HIDE_RULES_EDITOR, ..D },
+        Property { name: "Start Shape", group: "Shape Properties", kind: K::Enum(Choices::Fixed(crate::properties::enums::LINE_ENDING_STYLE)), avail: Some(has_line_ends), ..D },
+        Property { name: "End Shape", group: "Shape Properties", kind: K::Enum(Choices::Fixed(crate::properties::enums::LINE_ENDING_STYLE)), avail: Some(has_line_ends), ..D },
         Property { name: "Angle", group: "Shape Properties", kind: K::Angle, display: Display::Decidegree, avail: Some(eda_shape_angle_avail), ..D },
         Property { name: "Fill", group: "Shape Properties", kind: K::Enum(Choices::Fixed(crate::properties::enums::UI_FILL_MODE)), avail: Some(fill_available), ..D },
         Property { name: "Fill Color", group: "Shape Properties", kind: K::Color, avail: Some(fill_available), hidden: HIDE_RULES_EDITOR, ..D },

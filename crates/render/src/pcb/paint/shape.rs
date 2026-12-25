@@ -352,6 +352,25 @@ impl Painter<'_> {
         }
         let t = f64::from(thickness);
         let fill_mode = |p: &mut Self| p.set_fill(true, false);
+        if base.has_line_endings() {
+            let mut set = ShapePolySet::new();
+            if style == LineStyle::Solid {
+                base.transform_shape_to_polygon(&mut set, (thickness - base.width()) / 2, self.max_error, ErrorLoc::Inside, false);
+            } else {
+                base.endings_to_polygon(&mut set, 0, self.max_error, ErrorLoc::Inside, thickness);
+            }
+            if outline_mode {
+                for i in 0..set.outline_count() {
+                    self.gal.draw_segment_chain(set.coutline(i).cpoints(), true, 1.0);
+                }
+            } else {
+                fill_mode(self);
+                self.gal.draw_poly_set(&set);
+            }
+            if style == LineStyle::Solid {
+                return;
+            }
+        }
         if style == LineStyle::Solid || solid {
             match base.shape {
                 ShapeType::Segment => {

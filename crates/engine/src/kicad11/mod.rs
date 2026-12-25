@@ -5,7 +5,10 @@ mod tests;
 mod unseen;
 mod view;
 
+use crate::pcb::zone::{Zone, ZoneFillMode};
+use crate::core::pcb_item::BoardItem;
 use crate::pcb::export::{Reporter, Severity};
+use crate::pcb::item::Drawing;
 use crate::sexpr::{FormatMode, ParseError};
 use std::borrow::Cow;
 
@@ -65,6 +68,10 @@ impl View {
 impl Origin {
     pub fn unseen(&self) -> &[Unseen] {
         &self.unseen
+    }
+
+    pub(crate) fn original(&self) -> &str {
+        &self.original
     }
 
     pub(crate) fn net_chains(&self) -> Vec<Vec<String>> {
@@ -131,6 +138,32 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
         Ok(Some(view)) => Cow::Owned(view.unseen),
         _ => Cow::Borrowed(&origin.unseen),
     }
+}
+
+pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
+    let ends = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if shape.base.has_line_endings());
+    let knockout = |drawing: &Drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout));
+    let drawings: &[Drawing] = match item {
+        BoardItem::Drawing(drawing) => std::slice::from_ref(drawing),
+        BoardItem::Footprint(footprint) => &footprint.drawings,
+        _ => &[],
+    };
+    let zones: &[Zone] = match item {
+        BoardItem::Zone(zone) => std::slice::from_ref(zone),
+        BoardItem::Footprint(footprint) => &footprint.zones,
+        _ => &[],
+    };
+    let thieving = zones.iter().any(|zone| zone.fill_mode == ZoneFillMode::CopperThieving);
+    if !thieving && !drawings.iter().any(|drawing| ends(drawing) || knockout(drawing)) || kicad11() {
+        return None;
+    }
+    Some(if drawings.iter().any(ends) {
+        "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead."
+    } else if thieving {
+        "This is a KiCad 10 file, which cannot hold copper thieving zones. Add the item to a KiCad 11 file instead."
+    } else {
+        "This is a KiCad 10 file, which cannot hold knockout table cells. Add the item to a KiCad 11 file instead."
+    })
 }
 
 pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with KiCad 10's rules, so KiCad 11 may report different items.";

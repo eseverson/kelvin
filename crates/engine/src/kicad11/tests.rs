@@ -78,7 +78,8 @@ fn an_erc_report_and_the_netlist_name_what_the_schematic_hides() {
     let dir = folder("erc");
     let file = dir.join("s.kicad_sch");
     let source = r#"(kicad_sch (version 20261130) (generator "eeschema") (generator_version "11.0") (uuid "55555555-5555-5555-5555-555555555555") (paper "A4")
-(lib_symbols (symbol "d:P" (pin_maps (pin_map "m")) (symbol "P_1_1")))
+(lib_symbols (symbol "d:P" (associated_footprints (footprint "F:P" (map "m"))) (pin_maps (pin_map "m")) (symbol "P_1_1" (pin passive line (at 0 0 0) (length 1.27) (name "A") (number "A")))))
+(symbol (lib_id "d:P") (at 50.8 50.8 0) (unit 1) (uuid "77777777-7777-7777-7777-777777777777") (property "Reference" "P1") (property "Footprint" "F:P"))
 (ellipse (center 10 10) (radius_x 2) (radius_y 1) (rotation_angle 0) (stroke (width 0) (type default)) (fill (type none)) (uuid "66666666-6666-6666-6666-666666666666"))
 (sheet_instances (path "/" (page "1")))
 )
@@ -90,7 +91,7 @@ fn an_erc_report_and_the_netlist_name_what_the_schematic_hides() {
     std::fs::remove_dir_all(&dir).ok();
     assert!(report.contains("This check is incomplete"), "{report}");
     let refused = netlist.expect_err("a pin map changes the netlist");
-    assert!(refused.message().contains("pin-to-pad maps"), "{refused}");
+    assert!(refused.message().contains("does not name every pin"), "{refused}");
 }
 
 #[test]
@@ -279,4 +280,39 @@ fn a_file_with_crlf_lines_is_written_with_plain_newlines_for_the_text_writer_to_
     board.drawings.remove(1);
     let edited = crate::pcb::write_board(&board);
     assert!(!edited.contains('\r') && edited.contains("gr_ellipse"), "{edited:?}");
+}
+
+#[test]
+fn pasting_a_line_with_an_end_shape_into_a_kicad_10_board_is_refused() {
+    let dir = folder("paste-ends");
+    let file = dir.join("b.kicad_pcb");
+    std::fs::write(&file, "(kicad_pcb (version 20260206) (generator \"pcbnew\") (generator_version \"10.0\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)))\n").expect("the board is written");
+    let mut engine = Engine::open(&file).expect("the board opens");
+    let text = "(kicad_pcb (version 20260206) (generator \"pcbnew\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)) (gr_line (start 0 0) (end 10 0) (stroke (width 0.1) (type solid)) (start_shape arrow) (layer \"F.Cu\") (uuid \"11111111-1111-1111-1111-111111111111\")))";
+    let pasted = engine.apply_batch(&[Call { command: "clipboard.paste".to_owned(), args: serde_json::json!({ "text": text }) }]).map(|_| ());
+    let drawings = engine.design().board.as_ref().map_or(0, |(_, board)| board.drawings.len());
+    std::fs::remove_dir_all(&dir).ok();
+    let refused = format!("{:?}", pasted.expect_err("KiCad 10 could not open the saved file"));
+    assert!(refused.contains("cannot hold line end shapes"), "{refused}");
+    assert_eq!(drawings, 0);
+}
+
+#[test]
+fn a_netlist_of_a_mapped_symbol_names_the_footprint_pads() {
+    let pin = |number: &str, x: i32| format!(r#"(pin passive line (at {x} 0 0) (length 1.27) (name "P{number}") (number "{number}"))"#);
+    let source = format!(
+        r#"(kicad_sch (version 20261130) (generator "eeschema") (generator_version "11.0") (uuid "11111111-1111-1111-1111-111111111111") (paper "A4")
+(lib_symbols (symbol "L:Q" (property "Reference" "Q") (property "Value" "Q")
+(associated_footprints (footprint "F:P" (map "m"))) (pin_maps (pin_map "m" (entry "B" "1") (entry "C" "2")))
+(symbol "Q_1_1" {} {})))
+(symbol (lib_id "L:Q") (at 50.8 50.8 0) (unit 1) (uuid "22222222-2222-2222-2222-222222222222") (property "Reference" "Q1") (property "Value" "Q") (property "Footprint" "F:P")
+(instances (project "p" (path "/11111111-1111-1111-1111-111111111111" (reference "Q1") (unit 1))))))
+"#,
+        pin("B", -5),
+        pin("C", 5)
+    );
+    let file = folder("pin-map").join("p.kicad_sch");
+    std::fs::write(&file, source).unwrap();
+    let netlist = crate::sch::netlist::export_file(&file, crate::jobs::SchNetlistFormat::KicadXml, &[]).unwrap();
+    assert!(netlist.contains(r#"pin="1" pinfunction="PB_1""#) && !netlist.contains(r#"pin="B" pinfunction"#), "{netlist}");
 }

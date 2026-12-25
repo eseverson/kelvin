@@ -9,8 +9,6 @@ const IMAGE_SCALE_VERSION: i32 = 20260623;
 pub enum Gap {
     Ellipse,
     LineEnding,
-    Thieving,
-    Knockout,
     DrillChart,
     DrillSymbol,
     DrillTolerance,
@@ -63,8 +61,6 @@ impl Gap {
         match self {
             Gap::Ellipse => "ellipses",
             Gap::LineEnding => "line end shapes",
-            Gap::Thieving => "copper thieving zone fills",
-            Gap::Knockout => "knockout table cells",
             Gap::DrillChart => "drill charts and drill maps",
             Gap::DrillSymbol => "drill symbol settings",
             Gap::DrillTolerance => "drill hole tolerances",
@@ -92,7 +88,7 @@ impl Gap {
     }
 
     fn is_drawn(self) -> bool {
-        matches!(self, Gap::Ellipse | Gap::LineEnding | Gap::Thieving | Gap::Knockout | Gap::DrillChart | Gap::StackupTable)
+        matches!(self, Gap::Ellipse | Gap::LineEnding | Gap::DrillChart | Gap::StackupTable)
     }
 
     fn matters_to_checks(self) -> bool {
@@ -129,8 +125,8 @@ impl Unseen {
             Output::DrillMap => gap == Gap::DrillSymbol || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
             Output::BoardOutline => gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
             Output::SchematicPlot => matches!(gap, Gap::Ellipse | Gap::LineEnding | Gap::Image | Gap::PinDisplay),
-            Output::Netlist => matches!(gap, Gap::PinMap | Gap::StackedPinEscape | Gap::VariantOverride | Gap::RuleAreaVariant),
-            Output::PartsList => matches!(gap, Gap::VariantOverride | Gap::RuleAreaVariant),
+            Output::Netlist => matches!(gap, Gap::StackedPinEscape | Gap::RuleAreaVariant),
+            Output::PartsList => matches!(gap, Gap::RuleAreaVariant),
             Output::Statistics => gap == Gap::NonComponentPad || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
         }
     }
@@ -172,12 +168,12 @@ pub fn blocks_fill(unseen: &[Unseen], layers: Lset) -> Option<String> {
 }
 
 pub fn blocks_route(unseen: &[Unseen]) -> Option<String> {
-    let in_the_way = describe_any(unseen.iter().filter(|item| item.gap.is_drawn() && item.gap != Gap::Thieving && item.is_on_copper_or_edge()))?;
+    let in_the_way = describe_any(unseen.iter().filter(|item| item.gap.is_drawn() && item.is_on_copper_or_edge()))?;
     Some(format!("Kelvin cannot route this board: it does not read these items of the KiCad 11 file, so a track could cross them: {}. Route it in KiCad 11.", in_the_way))
 }
 
 pub fn incomplete_copper(unseen: &[Unseen]) -> Option<String> {
-    let missing = describe_any(unseen.iter().filter(|item| item.gap.is_drawn() && item.gap != Gap::Thieving && item.is_on_copper_or_edge()))?;
+    let missing = describe_any(unseen.iter().filter(|item| item.gap.is_drawn() && item.is_on_copper_or_edge()))?;
     Some(format!("This result is incomplete: Kelvin does not read these items of the KiCad 11 file, so they are missing from it: {}.", missing))
 }
 
@@ -248,14 +244,12 @@ fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
             "drill_symbol_profile" => Gap::DrillSymbol,
             "stackup_table" => Gap::StackupTable,
             "link" => Gap::LinkedPlacement,
+            "rotate" | "opacity" => Gap::Image,
             "grid_item" => Gap::GridItem,
             "net_chains" | "net_chain" | "passthrough" => Gap::NetChain,
             "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" | "ellipse" | "ellipse_arc" => Gap::Ellipse,
             "height" => Gap::FootprintHeight,
             "sim_electrical_type" => Gap::PadSimulation,
-            "knockout" => Gap::Knockout,
-            "thieving" => Gap::Thieving,
-            "mode" => return None,
             "model" => Gap::ExtrudedModel,
             "generated" => Gap::Generator,
             "locked" => Gap::Locked,

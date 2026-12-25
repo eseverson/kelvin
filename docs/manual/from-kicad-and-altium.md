@@ -45,7 +45,17 @@ Kelvin preserves KiCad's formatting, field order, and rounding. KiCad 10 files f
 
 A project from an older KiCad version opens in Kelvin and saves in the KiCad 10 format, which older KiCad versions cannot open. With backups enabled, Kelvin saves a copy before the first write.
 
-KiCad 11 files (up to 11.0 RC1) open, edit and save in the KiCad 11 format. Kelvin works on them as it does on KiCad 10 files: items that are new in KiCad 11, such as ellipses, line endings and geometric constraints, are not drawn or checked, but they stay in the file. The design rules check and the electrical rules check follow KiCad 11 for the rules it changed, such as line width, copper outside the board and wired hidden power pins; KiCad 11 can still report different items. A footprint scaled to another size cannot be opened yet.
+KiCad 11 files (up to 11.0 RC1) open, edit and save in the KiCad 11 format. Kelvin works on them as it does on KiCad 10 files. Items that are new in KiCad 11 and that Kelvin does not read, such as geometric constraints, are not drawn or checked, but they stay in the file.
+
+- **Ellipses and elliptical arcs** on boards, footprints, schematics and symbols are drawn, checked, edited and plotted. The properties panel changes their radii, rotation and arc angles. A KiCad 10 file cannot hold an ellipse.
+- **Line end shapes** on board graphics (arrows, circles, squares) are drawn, checked and exported, and you can change or remove them in the properties panel.
+- **Copper thieving zones** refill with the pattern KiCad 11 makes. Their pattern settings cannot be edited yet.
+- **Knockout table cells** are drawn and plotted.
+- **Reference images** that are rotated or see-through are drawn unrotated and opaque, and stay as they are in the file.
+- **Pin-to-pad maps and variants that replace a symbol** are followed by netlists, the bill of materials and board updates. A SPICE netlist of a schematic with pin maps is refused.
+- **The design rules check and the electrical rules check** follow KiCad 11 for the rules it changed, such as line width, copper outside the board and wired hidden power pins. KiCad 11 can still report different items.
+
+A footprint scaled to another size cannot be opened yet.
 
 To go back to KiCad 10, open the same project files in KiCad 10. Every intentional difference from KiCad 10.0.8 is listed in [deviations.md](https://github.com/hridaya423/kelvin/blob/main/docs/deviations.md). Because Kelvin and KiCad can flag different items on the same design, run checks in both before fabricating an important board.
 
