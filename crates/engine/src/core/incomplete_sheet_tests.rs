@@ -177,8 +177,8 @@ fn save_as_to_a_new_folder_writes_what_was_loaded_and_save_as_beside_the_file_le
     let copied = String::from_utf8(project.read("copy/sub.kicad_sch")).unwrap();
     assert!(copied.contains("\"KEEP\"") && !copied.contains("\"LOST\""), "{copied}");
 
-    fs::write(project.dir.join("t.kicad_pro"), "{}").unwrap();
-    let engine = project.open();
+    fs::write(project.dir.join("t.kicad_pro"), r#"{"meta": {"version": 3}, "schematic": {"top_level_sheets": [{"uuid": "00000000-0000-0000-0000-000000000000", "filename": "copy/../t.kicad_sch", "name": "t"}]}}"#).unwrap();
+    let engine = Engine::open(&project.dir.join("t.kicad_pro")).unwrap();
     let (written, kept) = engine.save_schematic_copy(&project.dir.join("renamed")).unwrap();
     assert!(kept.len() == 1 && kept[0].contains("sub.kicad_sch"), "{kept:?}");
     assert!(!written.iter().any(|path| path.ends_with("sub.kicad_sch")), "{written:?}");

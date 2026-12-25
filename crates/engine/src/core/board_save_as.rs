@@ -72,7 +72,7 @@ impl Engine {
             for sheet in sheets.as_array_mut().into_iter().flatten() {
                 let Some(listed) = sheet["filename"].as_str().map(|name| project.path.with_file_name(name)) else { continue };
                 let stale = !listed.exists() && project.path.with_extension("kicad_sch") == old;
-                if stale || listed == old {
+                if stale || crate::same_file::same_file_on_disk(&listed, old) {
                     sheet["filename"] = file_name(new);
                     if stale || sheet["name"] == stem(old) {
                         sheet["name"] = stem(new);
