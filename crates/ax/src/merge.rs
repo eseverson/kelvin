@@ -97,7 +97,8 @@ fn install(args: &[String]) -> Result<(i32, String), String> {
     let git: &Git = repo.git();
     let found = git.run(&["rev-parse", "--git-path", "info/attributes"]).map_err(|error| error.to_string())?;
     let attributes = repo.workdir().join(found.trim());
-    let program = std::env::current_exe().map_err(|error| error.to_string())?.to_string_lossy().replace('\\', "/").replace('\'', "'\\''");
+    let program = std::env::current_exe().map_err(|error| error.to_string())?;
+    let program = kelvin_engine::update::stable_cli(&program).to_string_lossy().replace('\\', "/").replace('\'', "'\\''");
     let driver = format!("'{program}' merge %O %A %B -o %A --path %P");
     let present = std::fs::read_to_string(&attributes).unwrap_or_default();
     let missing: Vec<&str> = ATTRIBUTES.into_iter().filter(|line| !present.lines().any(|held| held == *line)).collect();

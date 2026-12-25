@@ -383,6 +383,9 @@ impl Repo {
     }
 
     fn handle_merge(&self, target: &str, take: &Take) -> PullOutcome {
+        if self.git().succeeds(&["rev-parse", "--verify", "-q", "MERGE_HEAD"]) {
+            return PullOutcome::failed(PullResult::DirtyWorkdir, "Cannot merge: another merge is not finished. Commit or cancel it before pulling.");
+        }
         if self.is_dirty() {
             return PullOutcome::failed(PullResult::DirtyWorkdir, "Cannot merge: you have unstaged changes. Please commit or stash them before pulling.");
         }

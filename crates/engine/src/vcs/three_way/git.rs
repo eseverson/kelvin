@@ -14,7 +14,7 @@ pub struct DesignMerge {
 
 impl Repo {
     fn blob(&self, spec: &str) -> Option<String> {
-        self.git().try_run(&["cat-file", "blob", spec])
+        self.git().try_run(&["cat-file", "blob", spec]).filter(|text| !text.contains(char::REPLACEMENT_CHARACTER))
     }
 
     fn changed(&self, from: &str, to: &str) -> Vec<String> {
@@ -32,7 +32,7 @@ impl Repo {
             if ours == theirs {
                 return None;
             }
-            let joined = merge_texts(Path::new(&path), &base, &ours, &theirs, take);
+            let joined = merge_texts(Path::new(&path), &base, &ours, &theirs, &take.within(&path));
             Some(joined.map(|joined| DesignMerge { path, text: joined.text, clashes: joined.clashes, ours, theirs }))
         })
         .collect()

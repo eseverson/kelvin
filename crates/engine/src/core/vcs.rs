@@ -569,7 +569,7 @@ fn outcome(repo: &Repo, outcome: vcs::PullOutcome) -> Value {
 pub fn clash_json(file: &str, clash: &Clash) -> Value {
     let at = |version: &Version| version.at.map(|(x, y)| json!([x, y]));
     let [ours, theirs] = clash.excerpts();
-    json!({ "id": clash.id, "file": file, "name": clash.name, "summary": clash.summary(), "ours": ours, "theirs": theirs, "ours_at": at(&clash.ours), "theirs_at": at(&clash.theirs) })
+    json!({ "id": format!("{file}:{}", clash.id), "file": file, "name": clash.name, "summary": clash.summary(), "ours": ours, "theirs": theirs, "ours_at": at(&clash.ours), "theirs_at": at(&clash.theirs) })
 }
 
 pub fn take_of(value: Option<&Value>) -> Result<Take, CommandError> {

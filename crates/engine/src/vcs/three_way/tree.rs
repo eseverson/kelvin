@@ -21,6 +21,11 @@ impl Take {
         Take { all: Some(side), ..Take::default() }
     }
 
+    pub(super) fn within(&self, file: &str) -> Take {
+        let each = self.each.iter().filter_map(|(id, side)| Some((id.strip_prefix(file)?.strip_prefix(':')?.to_owned(), *side)));
+        Take { all: self.all, each: each.collect() }
+    }
+
     fn of(&self, id: &str) -> Option<Side> {
         self.each.get(id).copied().or(self.all)
     }
@@ -436,9 +441,7 @@ pub(super) fn apply(source: &str, mut edits: Vec<Edit>) -> String {
     let mut out = String::with_capacity(source.len());
     let mut done = 0;
     for (span, text) in edits {
-        if span.start < done {
-            continue;
-        }
+        assert!(span.start >= done, "two edits of one design file overlap");
         out.push_str(&source[done..span.start]);
         out.push_str(&text);
         done = span.end;
@@ -447,21 +450,26 @@ pub(super) fn apply(source: &str, mut edits: Vec<Edit>) -> String {
     out
 }
 
+fn zones<'a, 's>(root: &'a List<'s>) -> impl Iterator<Item = &'a List<'s>> {
+    root.children().filter(|child| child.name() == "zone")
+}
+
 pub(super) fn without_fills(source: &str) -> Result<String, ParseError> {
     let root = sexpr::parse(source)?;
     let mut edits = Vec::new();
-    for zone in root.children().filter(|child| child.name() == "zone").chain(root.children().filter(|child| child.name() == "footprint").flat_map(|footprint| footprint.children().filter(|child| child.name() == "zone"))) {
+    for zone in zones(&root) {
         edits.extend(zone.children().filter(|child| matches!(child.name(), "filled_polygon" | "fill_segments")).map(|fill| removal(source, fill)));
     }
     Ok(apply(source, edits))
 }
 
-pub(super) fn with_fills(merged: &str, filled: &str) -> Result<String, ParseError> {
-    let (into, from) = (sexpr::parse(merged)?, sexpr::parse(filled)?);
-    let zones: HashMap<Cow<str>, &List> = from.children().filter(|child| child.name() == "zone").map(|zone| (identity(zone), zone)).collect();
+pub(super) fn with_fills(merged: &str, filled: &str) -> Result<String, String> {
+    let read = |text| sexpr::parse(text).map_err(|error| error.to_string());
+    let (into, from) = (read(merged)?, read(filled)?);
+    let sources: HashMap<Cow<str>, &List> = zones(&from).map(|zone| (identity(zone), zone)).collect();
     let mut edits = Vec::new();
-    for zone in into.children().filter(|child| child.name() == "zone") {
-        let Some(source) = zones.get(&identity(zone)) else { continue };
+    for zone in zones(&into) {
+        let source = sources.get(&identity(zone)).ok_or_else(|| format!("{} was not found again after the fill", name_of(zone)))?;
         let fills: String = source.children().filter(|child| child.name() == "filled_polygon").map(|fill| filled[leading(filled, fill.span.start)..fill.span.end].to_owned()).collect();
         let at = leading(merged, zone.span.end - 1);
         edits.push((at..at, fills));

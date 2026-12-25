@@ -19,8 +19,11 @@ fn extension(path: &Path) -> &str {
     path.extension().and_then(|extension| extension.to_str()).unwrap_or_default()
 }
 
+fn version(text: &str) -> Option<&str> {
+    text.split_once("(version ").and_then(|(_, rest)| rest.split_once(')')).map(|(version, _)| version.trim())
+}
+
 fn outdated(texts: [&str; 3]) -> bool {
-    let version = |text: &str| text.split_once("(version ").and_then(|(_, rest)| rest.split_once(')')).map(|(version, _)| version.trim().to_owned());
     let numbered = |text: &str| text.contains("\n\t(net 0 \"\")") || text.contains("\n  (net 0 \"\")");
     version(texts[0]) != version(texts[1]) || version(texts[1]) != version(texts[2]) || texts.iter().any(|text| numbered(text))
 }
@@ -57,6 +60,9 @@ pub fn merge_texts(path: &Path, base: &str, ours: &str, theirs: &str, take: &Tak
             *text = current(kind, text).map_err(|error| format!("{name}: {which} does not read: {error}"))?;
         }
     }
+    if version(&texts[1]) != version(&texts[2]) {
+        return Err(format!("{name}: your version and their version have different file formats. Save both with the same version of KiCad or Kelvin, then join them. Nothing was written."));
+    }
     if kind == "kicad_pcb" {
         for text in &mut texts {
             *text = tree::without_fills(text).map_err(|error| format!("{name} does not read: {error}"))?;
@@ -80,7 +86,7 @@ pub fn refilled(board: &Path, text: &str) -> Result<String, String> {
     let mut engine = Engine::open_draft(&board, &draft)?;
     engine.apply_batch(&[Call { command: "zone.fill".to_owned(), args: json!({}) }]).map_err(|error| error.to_string())?;
     let Some((_, filled)) = &engine.design().board else { return Ok(text.to_owned()) };
-    tree::with_fills(text, &crate::pcb::write_board(filled)).map_err(|error| error.to_string())
+    tree::with_fills(text, &crate::pcb::write_board(filled))
 }
 
 pub fn check_errors(path: &Path) -> Result<BTreeSet<String>, String> {

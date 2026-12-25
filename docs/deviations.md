@@ -1905,7 +1905,7 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 ### A pull joins two people's changes to a board or schematic
 
 - KiCad does: a pull whose merge conflicts is aborted, and the person resolves it outside KiCad. Plain git can also join a design file into one that does not open.
-- Kelvin does: a board, schematic, symbol or footprint file that both sides changed is joined item by item. Only items that both changed in the same way are asked. Zone fills of a joined board are made again.
+- Kelvin does: a board, schematic, symbol or footprint file that both sides changed is joined item by item. Only items that both changed in the same place are asked. Zone fills of a joined board are made again. A pull is refused while another merge is not finished, because KiCad's hard reset after a failed merge would throw its staged files away.
 - Code: `crates/engine/src/vcs/three_way/`.
 - Outputs: the joined file holds no new tokens and KiCad 10 reads it.
 - Decided: the owner, 2026-12-25 (feature approval).
