@@ -62,6 +62,8 @@ Kelvin includes KiCad's stock symbol and footprint libraries.
 - To open the library entry for a symbol already on the sheet, select it and run **Edit Library Symbol...** (`Ctrl+Shift+E`).
 - To change which symbol libraries are loaded, open **Preferences > Manage Symbol Libraries...**.
 - To import a part by LCSC number or from a datasheet, run **Part Import** from the command palette.
+- Drop a part ZIP from SnapEDA, Ultra Librarian, Samacsys or EasyEDA on the window. Kelvin shows what it found and whether pins and pads match, adds the part to the project library `kelvin-parts` and starts placing it. It asks before it replaces a different part.
+- Type an LCSC number such as `C6186` in the command palette to add that part and place it. Stock and price show with the date they were read.
 
 ## Check the schematic
 

@@ -99,6 +99,7 @@ It exits with `0` when Kelvin is up to date or the update is ready or installing
 
 - `kelvin parts search KEYWORDS` searches LCSC parts.
 - `kelvin parts import C12345` imports a part into the project library `kelvin-parts`. Adjust behavior with `--project DIR`, `--replace`, and `--refresh`.
+- `kelvin parts import part.zip` adds the symbol, footprint and 3D model of a part ZIP to the same library. Choose with `--part NAME` and `--footprint NAME`, rename with `--name NEW`, overwrite with `--replace`. In scripts: `kelvin.parts.importZip({file: "part.zip"})`.
 - `kelvin parts create-part --spec part.json` builds a part from dimensions.
 - `kelvin parts check [LIBRARY.kicad_sym] [FOOTPRINT.kicad_mod]` checks local files and compares pin and pad numbers. It exits with `0` for clean checks, `5` for findings, `3` for unreadable input, and `1` for bad usage.
 - `kelvin lib` is a deprecated alias for `kelvin parts`.

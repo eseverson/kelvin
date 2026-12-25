@@ -266,7 +266,7 @@ interface KelvinExport {
 }
 
 /**
- * Parts into the project library libs/kelvin-parts: search, import, datasheet and create. The files are written at once, undo does
+ * Parts into the project library libs/kelvin-parts: search, import, part ZIPs, datasheet and create. The files are written at once, undo does
  * not remove them, and a preview writes nothing. A preview refuses kelvin.parts.import, which would download.
  * Example: return kelvin.parts.search("AMS1117-3.3")
  */
@@ -283,6 +283,12 @@ interface KelvinParts {
    * Example: return kelvin.parts.import({number: "C6186"})
    */
   import(options: { number: string; replace?: boolean }): { number: string; mpn: string; manufacturer: string; package: string; description: string; datasheet: string; supply: Record<string, any> | null; data_is_old: boolean; symbol_id: string; footprint_id: string; already_present: boolean; units: number; model: string | null; verification: { pins: number; pads: number; pins_without_pad: string[]; pads_without_pin: string[]; symbol_messages: string[]; footprint_messages: string[] }; notes: string[]; written: string[] };
+  /**
+   * Symbol, footprint and 3D model from a part ZIP of SnapEDA, Ultra Librarian, Samacsys or EasyEDA. Needs files.read and files.write.
+   * part names one part when the ZIP holds several; footprint and name are optional. replace defaults to false.
+   * Example: return kelvin.parts.importZip({file: "LIB_776276-1.zip"})
+   */
+  importZip(options: { file: string; part?: string; footprint?: string; name?: string; replace?: boolean }): { name: string; symbol_id: string; footprint_id: string; model: string | null; already_present: boolean; units: number; verification: { pins: number; pads: number; pins_without_pad: string[]; pads_without_pin: string[]; symbol_messages: string[]; footprint_messages: string[] } | null; notes: string[]; written: string[] };
   /**
    * The pin table and land pattern of a datasheet PDF as a part spec: SOIC and SOT-23 packages, from TI
    * board layouts, Microchip land pattern tables and suggested pad layout tables. Needs files.read. Check
