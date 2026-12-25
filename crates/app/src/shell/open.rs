@@ -86,6 +86,7 @@ impl super::State {
     }
 
     fn reload_file(&mut self, file: PathBuf) {
+        super::workspace::shared::forget(self);
         match self.waker.clone() {
             Some(waker) if !rune::is_headless() => self.opening = spawn(file, self.look(), waker, self.ui.now),
             _ => match open(&file, self.look(), None) {

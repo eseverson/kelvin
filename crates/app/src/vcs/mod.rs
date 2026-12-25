@@ -505,6 +505,10 @@ impl State {
             .expect("the version control thread starts");
     }
 
+    pub fn vcs_working(&self) -> bool {
+        self.vcs.busy.is_some()
+    }
+
     pub fn vcs_refresh(&mut self) {
         if self.vcs.job.is_none() {
             self.vcs_spawn(None, |_| (None, After::Nothing));
@@ -576,6 +580,7 @@ impl State {
             self.vcs_prepare_remote();
         }
         if done.after == After::Reload {
+            crate::shell::workspace::shared::reloading_after_git(self);
             self.reopen();
         }
         if let Some(Offer::Choose(clashes)) = self.vcs.outcome.as_ref().and_then(|outcome| outcome.offer.clone()) {
