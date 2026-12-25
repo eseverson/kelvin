@@ -610,6 +610,8 @@ pub static QUERIES: &[QueryDef] = &[
     super::pcb_net_query::NET_ITEMS,
     super::pcb_net_query::RATSNEST,
     super::pcb_crosstalk::CROSSTALK,
+    super::signal_type::WIDTHS,
+    super::signal_type::MARKS,
     super::pcb_select_unconnected::SELECT_UNCONNECTED,
     super::pcb_migrate_3d::MIGRATE_3D_MODELS_MISSING,
     super::pcb_migrate_3d::UNRESOLVED_WRL_REFERENCES,

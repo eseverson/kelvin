@@ -34,6 +34,7 @@ pub mod generator;
 pub mod group;
 pub mod image;
 pub mod crosstalk;
+pub mod signal_marks;
 pub mod impedance;
 pub mod item;
 pub mod item_bbox;

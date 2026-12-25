@@ -10,6 +10,7 @@ mod measure;
 mod panel;
 pub(super) mod price_cliffs;
 mod run;
+pub(in crate::shell) mod signals;
 
 pub use edit::{CheckPick, pick};
 pub use measure::measurement_tag;

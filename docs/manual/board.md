@@ -172,6 +172,12 @@ Open the **Layers** tab of the appearance panel (`Alt+L`) in the left sidebar to
 - **Footprints and libraries:** Run **Inspect > Compare Footprint with Library** to check a placed footprint against its library, or **Tools > Update Footprints from Library...** to refresh footprints. Press `Ctrl+E` (**Open in Footprint Editor**) to open the selected footprint in the footprint editor.
 - **Ratsnest:** The ratsnest shows unrouted connections as thin lines. Control it with **Show Ratsnest**, **Curved Ratsnest Lines**, and **Local Ratsnest** (for one footprint). Run **Hide Net in Ratsnest** and **Show Net in Ratsnest** to hide or restore one net's lines.
 
+## Signal type
+
+Fast signals need a track width that fits your board. Select a track or pad of the net (one net of a pair is enough), then press **Set** next to **Signal type** in the side panel. Pick USB 2.0, USB 3, HDMI, Ethernet, PCIe, a 50 ohm antenna, or **Other** and type the ohms. Kelvin shows the width (and gap for a pair) for each layer of your board's layer stack. **Set Rule** makes it the rule of the net class in one undo step; routing then uses it. If the board has no layer stack, Kelvin says which thickness it assumes and lets you pick a board maker's stack.
+
+The **Signal** tab of [Checks](checks.md#signal-checks) lists tracks that differ from the rule.
+
 ## Crosstalk between two traces
 
 Select a trace that switches, `Shift`-click a quiet one, and press **Estimate Crosstalk** in the inspector. Kelvin finds where the two run side by side, marks those stretches on the board, and estimates the noise that arrives at the quiet trace's input. **Swap** estimates the other direction.
