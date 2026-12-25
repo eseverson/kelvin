@@ -873,6 +873,7 @@ pub(super) fn canvas_overlays(s: &State, canvas_shown: bool) -> Vec<El> {
     out.extend(s.tour_slip_ring());
     out.extend(super::checks::measurement_tag(s));
     out.extend(super::xray::overlay(s));
+    out.extend(super::versions::overlay(s));
     out.extend(super::crosstalk::overlay(s));
     out.extend(super::find_bar::match_ring(s));
     out.extend(super::autoplace::overlay(s));

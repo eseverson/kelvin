@@ -379,6 +379,7 @@ mod sim_model_editor_tests;
 mod sim_tuner;
 pub mod symbol_edit;
 pub mod sync;
+pub mod variant_compare;
 pub mod variants;
 mod compare;
 mod vcs;

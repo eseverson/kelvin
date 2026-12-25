@@ -75,7 +75,7 @@ impl State {
                 }
             }
             Action::ToggleChecks => {
-                if self.xray_yields_to_checks() { return; } let opened = dock::toggle_checks(self);
+                if self.versions_yield_to_checks() || self.xray_yields_to_checks() { return; } let opened = dock::toggle_checks(self);
                 if opened && self.checks.running.is_none() {
                     match self.ui.view {
                         View::Board => self.show_checker(checks::Checker::Design),
@@ -95,7 +95,7 @@ impl State {
             Action::NextMarker => self.step_marker(true),
             Action::ExcludeMarker => checks::edit::exclude_selected(self),
             Action::HighlightNet => self.highlight_net_under_pointer(),
-            Action::ClearHighlight => self.clear_highlight(), Action::Focus(lens) => self.set_lens(lens), Action::ToggleXray => self.toggle_xray(), Action::Crosstalk => self.show_crosstalk(),
+            Action::ClearHighlight => self.clear_highlight(), Action::Focus(lens) => self.set_lens(lens), Action::ToggleXray => self.toggle_xray(), Action::Crosstalk => self.show_crosstalk(), Action::CompareVersions => self.toggle_versions(), Action::ExportAllVersions => self.export_all_versions(),
             Action::HighlightNetSelection => self.highlight_net_selection(),
             Action::ToggleNetHighlight => self.toggle_net_highlight(),
             Action::ToggleLastNetHighlight => self.toggle_last_net_highlight(),

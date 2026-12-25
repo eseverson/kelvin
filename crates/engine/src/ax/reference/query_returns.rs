@@ -9,6 +9,7 @@ pub(super) fn query_returns(name: &str) -> Option<&'static str> {
         "nets" => r#"{nets:{code:number,name:string,class:string,pads:number}[]}"#,
         "layers" => r#"{layers:[]}|{layers:{id:number,name:string,user_name:string,copper:boolean,visible:boolean}[],copper_layers:number,active:number,opacity:{tracks:number,vias:number,pads:number,zones:number,images:number,shapes:number},high_contrast_mode:number,visible_items:string[]}"#,
         "variants" => r#"{schematic?:{names:string[],descriptions:Record<string,string>,current:string},board?:{names:string[],descriptions:Record<string,string>,current:string}}"#,
+        "variant.compare" => r#"{from:string,to:string,versions:string[],parts:{reference:string,ids:string[],changes:{what:string,from:string,to:string,said:string,only_in?:"schematic"|"board"}[]}[]}"#,
         "variant.item" => r#"{id:string,variant:string,sheet_path:string|null,attributes:{dnp?:boolean,exclude_from_bom?:boolean,exclude_from_sim?:boolean,exclude_from_board?:boolean,exclude_from_pos_files?:boolean},fields:{name:string,text:string|null}[]}"#,
 
         "annotation.check" => r#"{kind:"unannotated"|"extra_units"|"duplicate_reference"|"different_unit_value",message:string,items:{symbol:string,document:string,sheet_path:string}[]}[]"#,
