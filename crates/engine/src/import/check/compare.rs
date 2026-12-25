@@ -23,9 +23,11 @@ pub enum Kind {
     HoleMissing,
     CopperMissing,
     OutlineMissing,
+    OutlineExtra,
     HoleExtra,
     CopperExtra,
     HoleSize,
+    HolePlating,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -72,6 +74,7 @@ pub struct Comparison {
     pub holes_found: usize,
     pub new_holes: usize,
     pub outline_compared: bool,
+    pub edge_skipped: Option<&'static str>,
     pub layers_not_compared: Vec<String>,
     pub old_connections: usize,
     pub totals: BTreeMap<Kind, usize>,
@@ -264,7 +267,20 @@ fn copper(old: &Circuit, new: &Circuit, offset: V2, zones: &[(Vec<String>, Vec<V
         row.shapes = shapes.into_iter().take(SHOWN_SHAPES).map(|(_, difference)| difference).collect();
         out.copper.push(row);
     }
-    out.layers_not_compared = (0..new.copper.len()).filter(|at| !used.contains(at)).map(|at| layer_name(new, at)).collect();
+    out.layers_not_compared = (0..new.copper.len()).filter(|at| !used.contains(at) && new.copper_set(*at).area() > 0.0).map(|at| layer_name(new, at)).collect();
+}
+
+fn same_slot(old: &DrillHole, new: &DrillHole) -> bool {
+    let (was, now) = (old.end - old.start, new.end - new.start);
+    (now - was).euclidean_norm() <= SIZE_SLACK || (now + was).euclidean_norm() <= SIZE_SLACK
+}
+
+fn shape(hole: &DrillHole) -> String {
+    let width = f64::from(hole.drill) / 1e6;
+    match hole.slot_length() {
+        Some(length) => format!("{width:.2} x {:.2} mm slot", f64::from(length) / 1e6),
+        None => format!("{width:.2} mm hole"),
+    }
 }
 
 fn holes(old: &Circuit, new: &Circuit, offset: V2, out: &mut Comparison) {
@@ -281,8 +297,14 @@ fn holes(old: &Circuit, new: &Circuit, offset: V2, out: &mut Comparison) {
         taken.insert(id);
         out.holes_found += 1;
         let other = &new.holes[id];
-        if (other.drill - hole.drill).abs() > SIZE_SLACK {
-            out.add(Kind::HoleSize, None, at, format!("This hole was {:.2} mm and is now {:.2} mm", size(hole), size(other)));
+        if (other.drill - hole.drill).abs() > SIZE_SLACK || !same_slot(hole, other) {
+            let (was, now) = (shape(hole), shape(other));
+            let text = if was == now { "This slot now points another way".to_owned() } else { format!("This was a {was} and is now a {now}") };
+            out.add(Kind::HoleSize, None, at, text);
+        }
+        if other.plated != hole.plated {
+            let text = if hole.plated { "This hole was plated and is now unplated" } else { "This hole was unplated and is now plated" };
+            out.add(Kind::HolePlating, None, at, text.to_owned());
         }
     }
     for (id, hole) in new.holes.iter().enumerate() {
@@ -297,20 +319,32 @@ fn holes(old: &Circuit, new: &Circuit, offset: V2, out: &mut Comparison) {
 fn outline(old: &Circuit, new: &Circuit, offset: V2, out: &mut Comparison) {
     let theirs: Vec<V2> = old.outline_points(OUTLINE_SLACK).into_iter().map(|point| point + offset).collect();
     let ours = new.outline_points(OUTLINE_SLACK / 2);
-    if theirs.is_empty() || ours.is_empty() {
+    if theirs.is_empty() {
+        out.edge_skipped = Some("the old files have none.");
         return;
     }
-    let near = Near::new(OUTLINE_SLACK, ours.iter().enumerate().map(|(id, at)| (*at, id)));
-    let lost: Vec<V2> = theirs.iter().copied().filter(|at| near.within(*at).next().is_none()).collect();
+    if ours.is_empty() {
+        out.edge_skipped = Some("this board has none.");
+        return;
+    }
+    let apart = |from: &[V2], to: &[V2]| -> Vec<V2> {
+        let near = Near::new(OUTLINE_SLACK, to.iter().enumerate().map(|(id, at)| (*at, id)));
+        from.iter().copied().filter(|at| near.within(*at).next().is_none()).collect()
+    };
+    let lost = apart(&theirs, &ours);
     if lost.len() * 2 > theirs.len() {
+        out.edge_skipped = Some("most of the old one is not on this one. The size may differ, or it was drawn on another layer.");
         return;
     }
     out.outline_compared = true;
-    let mut shown: Vec<V2> = Vec::new();
-    for at in lost {
-        if shown.iter().all(|other| (*other - at).euclidean_norm() > 10 * OUTLINE_SLACK) {
-            shown.push(at);
-            out.add(Kind::OutlineMissing, Some("Edge.Cuts"), at, "The board edge here is not where it was".to_owned());
+    let extra = apart(&ours, &theirs);
+    for (kind, points, words) in [(Kind::OutlineMissing, lost, "The board edge here is not where it was"), (Kind::OutlineExtra, extra, "A board edge here is not in the old files")] {
+        let mut shown: Vec<V2> = Vec::new();
+        for at in points {
+            if shown.iter().all(|other| (*other - at).euclidean_norm() > 10 * OUTLINE_SLACK) {
+                shown.push(at);
+                out.add(kind, Some("Edge.Cuts"), at, words.to_owned());
+            }
         }
     }
 }
@@ -342,8 +376,8 @@ fn connections(old: &Circuit, new: &Circuit, offset: V2, out: &mut Comparison) {
             out.add(Kind::ConnectionLost, None, at, format!("Pads{} that were joined are now in {} separate pieces", name(*net), parts.len()));
         }
     }
-    let all_layers_known = old.copper.len() >= new.copper.len();
-    for parts in ours_of.values().filter(|_| all_layers_known) {
+    let all_joins_known = old.copper.len() >= new.copper.len() && (!old.holes.is_empty() || new.holes.is_empty());
+    for parts in ours_of.values().filter(|_| all_joins_known) {
         if parts.len() > 1
             && let Some(at) = odd_one(parts)
         {

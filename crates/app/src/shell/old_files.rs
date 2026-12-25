@@ -14,7 +14,7 @@ pub type Running = Receiver<Done>;
 
 pub enum Done {
     Report(Report),
-    Compared(Box<FactoryCheck>),
+    Compared(PathBuf, Box<FactoryCheck>),
 }
 
 fn plain(text: &str) -> String {
@@ -89,7 +89,8 @@ pub fn take(s: &mut State) -> bool {
     s.manager.old_files = None;
     match done {
         Done::Report(report) => s.show_report(report),
-        Done::Compared(check) => super::checks::old_files::show(s, *check),
+        Done::Compared(board, check) if open_board(s).as_ref() == Some(&board) => super::checks::old_files::show(s, *check),
+        Done::Compared(..) => s.say(Kind::Info, "Check old factory files", "Another board is open now, so the result was dropped."),
     }
     true
 }
@@ -126,7 +127,10 @@ pub fn follow(s: &mut State, target: &str) {
         s.close_report();
         let source = PathBuf::from(source);
         let Some(board) = open_board(s) else { return };
-        start(s, "Check old factory files", "Comparing the saved board.".to_owned(), move || Done::Compared(Box::new(check_import(&source, &board, None))));
+        start(s, "Check old factory files", "Comparing the saved board.".to_owned(), move || {
+            let check = check_import(&source, &board, None);
+            Done::Compared(board, Box::new(check))
+        });
     }
 }
 
@@ -155,7 +159,10 @@ impl State {
         tx.open_folder(options, move |s: &mut State, result, _| {
             let Ok(Some(folder)) = result else { return };
             let board = board.clone();
-            start(s, "Check old factory files", "Comparing the saved board.".to_owned(), move || Done::Compared(Box::new(check_board(&board, &old_files_in(&folder)))));
+            start(s, "Check old factory files", "Comparing the saved board.".to_owned(), move || {
+                let check = check_board(&board, &old_files_in(&folder));
+                Done::Compared(board, Box::new(check))
+            });
         });
     }
 }

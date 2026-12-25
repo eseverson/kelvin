@@ -91,10 +91,12 @@ fn one(source: &Path, from: &Path, into: &Path) -> FolderRow {
                 Verdict::Fine => ("fine", "Fine. "),
                 Verdict::Differences if check.areas_only => ("areas", ""),
                 Verdict::Differences => ("differences", ""),
+                Verdict::Partly => ("partly", "Converted. "),
                 Verdict::NotChecked => ("not checked", "Converted. "),
             };
             let state = match (outcome, check.result.total()) {
                 ("fine", _) => "Same".to_owned(),
+                ("partly", _) => "Partly checked".to_owned(),
                 ("areas", _) => "Copper areas differ".to_owned(),
                 ("differences", 1) => "1 difference".to_owned(),
                 ("differences", count) => format!("{count} differences"),
