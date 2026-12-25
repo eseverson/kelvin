@@ -280,7 +280,7 @@ pub(super) fn panel(s: &State, width: f32, height: f32) -> El {
     };
     let mut list = col().key("versions-list").grow(1.0).min_h(0.0).child(row().px(step::S4).py(step::S1).child(text(&count).font(ty::LABEL_STRONG).color(c.ink)));
     for warning in &view.warnings {
-        list = list.child(row().px(step::S4).py(step::S1).child(text(warning).font(ty::LABEL).color(c.error).wrap()));
+        list = list.child(row().px(step::S4).py(step::S1).child(text(warning).font(ty::LABEL).color(c.error).wrap().grow(1.0).min_w(0.0)));
     }
     for part in &view.parts {
         let reference = part.reference.clone();
@@ -293,7 +293,7 @@ pub(super) fn panel(s: &State, width: f32, height: f32) -> El {
                 .cursor(Cursor::Pointer)
                 .label(format!("{reference}: {}", said.join(", ")))
                 .child(text(&reference).font(ty::LABEL_STRONG).color(c.ink))
-                .children(said.iter().map(|line| text(line).font(ty::LABEL).color(c.ink_muted).wrap()))
+                .children(said.iter().map(|line| text(line).font(ty::LABEL).color(c.ink_muted).wrap_anywhere()))
                 .on_press(move |s: &mut State| s.show_part(&reference)),
         );
     }
