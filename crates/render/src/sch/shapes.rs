@@ -2,6 +2,7 @@
 // MirrorHorizontally, MirrorVertically) and common/eda_shape.cpp (getBoundingBox, computeArcBBox, rotate, flip, move,
 // MakeEffectiveShapesForStroking).
 
+use kelvin_engine::geom::shape_arc::ShapeArc;
 use kelvin_engine::font;
 use kelvin_engine::geom::box2::Box2I;
 use kelvin_engine::geom::convert_basic_shapes_to_polygon::transform_circle_to_polygon;
@@ -264,7 +265,7 @@ pub fn draw_shape_geometry(gal: &mut Gal, shape: &Shape) {
     }
 }
 
-pub fn hatch_lines(shape: &Shape, effective_width: i32) -> Vec<(V2, V2)> {
+pub fn hatch_lines(shape: &Shape, effective_width: i32, curves: bool) -> Vec<(V2, V2)> {
     let slopes: &[f64] = match shape.fill.kind {
         FillType::CrossHatch => &[1.0, -1.0],
         FillType::Hatch => &[-1.0],
@@ -277,7 +278,19 @@ pub fn hatch_lines(shape: &Shape, effective_width: i32) -> Vec<(V2, V2)> {
     }
     let mut buffer = ShapePolySet::new();
     match shape.kind {
-        ShapeKind::Arc | ShapeKind::Bezier | ShapeKind::EllipseArc => return Vec::new(),
+        ShapeKind::Arc | ShapeKind::Bezier | ShapeKind::EllipseArc if !curves => return Vec::new(),
+        ShapeKind::Arc => {
+            let mut chain = ShapeArc::new(shape.start, shape.arc_mid(), shape.end, 0).convert_to_polyline(SCH_MAX_ERROR, None);
+            chain.append(shape.arc_center, false);
+            chain.set_closed(true);
+            buffer.add_outline(&chain);
+        }
+        ShapeKind::Bezier => {
+            buffer.add_outline(&ShapeLineChain::from_points(&bezier_points(shape, SCH_MAX_ERROR), true));
+        }
+        ShapeKind::EllipseArc => {
+            buffer.add_outline(&ShapeLineChain::from_points(&ellipse_points(shape), true));
+        }
         ShapeKind::Ellipse => {
             buffer.add_outline(&ShapeLineChain::from_points(&shape.ellipse.polyline(false, SCH_MAX_ERROR), true));
         }
@@ -373,7 +386,7 @@ impl Painter<'_> {
                     _ => self.schematic.default_line_width,
                 };
                 gal.line_width = f64::from(effective_width / 2);
-                for (a, b) in hatch_lines(shape, effective_width) {
+                for (a, b) in hatch_lines(shape, effective_width, self.sheet.screen.kicad11.is_some()) {
                     gal.draw_line(V2D::from(a), V2D::from(b));
                 }
             }
