@@ -59,13 +59,18 @@ fn shape(kind: &'static str, traits: Vec<Trait>) -> Shape {
     Shape { kind, traits }
 }
 
-fn net_traits(design: &Design, board: &Board, net: i32) -> [Trait; 2] {
-    let name = board.net_name(net);
-    let class = design.net_settings.as_ref().map_or_else(|| "Default".to_owned(), |settings| crate::properties::net_classes(settings).effective_name(name));
-    [other("net", name), other("net_class", class)]
+fn class_names(design: &Design, board: &Board) -> Vec<String> {
+    let classes = design.net_settings.as_ref().map(crate::properties::net_classes);
+    board.nets.iter().map(|net| classes.as_ref().map_or_else(|| "Default".to_owned(), |classes| classes.effective_name(net))).collect()
+}
+
+fn net_traits(board: &Board, classes: &[String], net: i32) -> [Trait; 2] {
+    let class = usize::try_from(net).ok().and_then(|net| classes.get(net)).map_or("Default", String::as_str);
+    [other("net", board.net_name(net)), other("net_class", class)]
 }
 
 fn board_shapes(design: &Design, board: &Board) -> Vec<(Kiid, Shape)> {
+    let classes = class_names(design, board);
     let footprints = board.footprints.iter().map(|footprint| {
         let side = if footprint.layer == F_CU { "front" } else { "back" };
         (footprint.uuid, shape("footprint", vec![usual("value", footprint.value()), usual("footprint", footprint.fpid.format()), other("side", side)]))
@@ -73,13 +78,13 @@ fn board_shapes(design: &Design, board: &Board) -> Vec<(Kiid, Shape)> {
     let pads = board.footprints.iter().flat_map(|footprint| &footprint.pads).map(|pad| {
         let size = pad.size(F_CU);
         let mut traits = vec![usual("size", json!([size.x, size.y]))];
-        traits.extend(net_traits(design, board, pad.net));
+        traits.extend(net_traits(board, &classes, pad.net));
         (pad.uuid, shape("pad", traits))
     });
     let tracks = board.tracks.iter().map(|item| match item {
         BoardTrack::Track(track) => {
             let mut traits = vec![usual("width", track.width), usual("layer", board.layer_name(track.layer))];
-            traits.extend(net_traits(design, board, track.net));
+            traits.extend(net_traits(board, &classes, track.net));
             (track.uuid, shape("track", traits))
         }
         BoardTrack::Via(via) => {
@@ -87,7 +92,7 @@ fn board_shapes(design: &Design, board: &Board) -> Vec<(Kiid, Shape)> {
             let (top, bottom) = via.layer_pair();
             let layers = if via.via_type == ViaType::Through { "through".to_owned() } else { format!("{} to {}", board.layer_name(top), board.layer_name(bottom)) };
             let mut traits = vec![usual("size", json!([diameter, via.padstack.drill.size.x])), other("layers", layers)];
-            traits.extend(net_traits(design, board, via.net));
+            traits.extend(net_traits(board, &classes, via.net));
             (via.uuid, shape("via", traits))
         }
     });

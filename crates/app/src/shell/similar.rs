@@ -172,7 +172,7 @@ pub(in crate::shell) fn section(s: &State) -> Option<El> {
     let cancel = chrome::button(&s.theme.kit, "similar-cancel", "Cancel", Weight::Secondary).on_press(|s: &mut State| {
         s.close_similar();
     });
-    let more = (similar.elsewhere != 0).then(|| text(format!("{} more on other sheets", similar.elsewhere)).font(ty::LABEL).color(c.ink_muted).px(space::ROW_PAD));
+    let more = (similar.elsewhere != 0).then(|| text(format!("{} more on other sheets", similar.elsewhere)).font(ty::LABEL).color(c.ink).px(space::ROW_PAD));
     Some(col().key("similar").pb(step::S2)
         .child(parts::section_heading(c, "Find similar").px(space::ROW_PAD).py(step::S2))
         .children(similar.conditions.iter().map(|(name, value)| condition(s, similar, name, value, c)))
