@@ -91,8 +91,15 @@ pub fn check_errors(path: &Path) -> Result<BTreeSet<String>, String> {
     };
     let engine = Engine::open(&project_of(path)).map_err(|error| error.to_string())?;
     let found = engine.query(query, &json!({ "severities": ["error"] })).map_err(|error| error.to_string())?;
-    let markers = found["pages"].as_array().into_iter().flatten().filter_map(|page| page["markers"].as_array()).flatten();
-    Ok(markers.map(described).collect())
+    let unconnected = |page: usize| query == "drc.markers" && page == 1;
+    let pages = found["pages"].as_array().into_iter().flatten().enumerate();
+    Ok(pages.flat_map(|(at, page)| page["markers"].as_array().into_iter().flatten().map(move |marker| if unconnected(at) { open_net(marker) } else { described(marker) })).collect())
+}
+
+fn open_net(marker: &Value) -> String {
+    let item = marker["items"][0]["text"].as_str().unwrap_or_default();
+    let net = item.split_once('[').and_then(|(_, rest)| rest.split_once(']')).map_or(item, |(net, _)| net);
+    format!("Missing connection on net {net}")
 }
 
 fn project_of(path: &Path) -> PathBuf {
