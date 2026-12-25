@@ -134,10 +134,6 @@ pub mod pcb_shape {
         pcb_shape_type(item) == Some(CIRCLE)
     }
 
-    pub fn is_not_circle(_: &Cx, item: &ItemRef) -> bool {
-        pcb_shape_type(item).is_none_or(|t| t != CIRCLE)
-    }
-
     pub fn is_copper(_: &Cx, item: &ItemRef) -> bool {
         matches!(item, ItemRef::PcbShape(s) if s.layer.is_copper())
     }
