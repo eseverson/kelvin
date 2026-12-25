@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use kelvin_engine::geom::V2;
 use kelvin_engine::core::{Call, SIGNAL_TYPES};
 use kelvin_engine::pcb::drc::dp_suffix::match_dp_suffix;
 use kelvin_engine::pcb::net_settings::NetSettings;
@@ -18,6 +19,7 @@ use crate::theme::{Colors, kit, radius, space, step, text as ty};
 const MOST_SELECTED: usize = 400;
 const OPEN_H: f32 = 300.0;
 const CLOSED_H: f32 = 44.0;
+const SCENE_REACH_NM: i32 = 4_000_000;
 
 #[derive(Default)]
 pub struct SignalPick {
@@ -262,9 +264,9 @@ pub(super) fn while_routing(s: &State) -> El {
 pub fn scene(s: &mut State, open: Option<&'static str>) {
     s.set_view(View::Board);
     let pad = s.board().and_then(|board| {
-        board.footprints.iter().flat_map(|footprint| &footprint.pads).find(|pad| match_dp_suffix(board.net_name(pad.net)).0 > 0 && (board.net_name(pad.net).to_uppercase().contains("USB") || board.net_name(pad.net).ends_with("D+"))).map(|pad| pad.uuid)
+        board.footprints.iter().flat_map(|footprint| &footprint.pads).find(|pad| match_dp_suffix(board.net_name(pad.net)).0 > 0 && (board.net_name(pad.net).to_uppercase().contains("USB") || board.net_name(pad.net).ends_with("D+"))).map(|pad| (pad.uuid, pad.pos))
     });
-    let Some(pad) = pad else { return };
+    let Some((pad, at)) = pad else { return };
     s.set_selection([pad].into());
     follow(s);
     s.ui.inspector_open = true;
@@ -272,7 +274,8 @@ pub fn scene(s: &mut State, open: Option<&'static str>) {
         s.signal.open = true;
         choose(s, signal);
     }
-    s.zoom_to_selection(false);
+    let reach = V2::new(SCENE_REACH_NM, SCENE_REACH_NM);
+    s.probe_to(at - reach, at + reach, false);
 }
 
 pub fn marks_scene(s: &mut State) {
@@ -280,4 +283,5 @@ pub fn marks_scene(s: &mut State) {
     apply(s);
     signals::open(s);
     signals::wait(s);
+    signals::select(s, 0);
 }

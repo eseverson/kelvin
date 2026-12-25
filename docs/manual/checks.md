@@ -77,4 +77,4 @@ When an agent saves through the MCP server or `kelvin do --save`, Kelvin refuses
 
 ## Signal checks
 
-The **Signals** tab lists where the board differs from the signal types you set (see [Signal type](board.md#signal-type)): a track of the wrong width, a pair with the wrong gap, or no solid plane below it. Click a line to zoom to the spot. These are Kelvin's own checks. DRC and its reports do not include them.
+The **Signal** tab lists where the board differs from the signal types you set (see [Signal type](board.md#signal-type)): a track of the wrong width, a pair with the wrong gap, or no solid plane below it. Click a line to zoom to the spot. These are Kelvin's own checks. DRC and its reports do not include them.

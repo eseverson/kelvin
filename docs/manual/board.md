@@ -168,7 +168,7 @@ Open the **Layers** tab of the appearance panel (`Alt+L`) in the left sidebar to
 
 Fast signals need a track width that fits your board. Select a track or pad of the net (one net of a pair is enough), then press **Set** next to **Signal type** in the side panel. Pick USB 2.0, USB 3, HDMI, Ethernet, PCIe, a 50 ohm antenna, or **Other** and type the ohms. Kelvin shows the width (and gap for a pair) for each layer of your board's layer stack. **Set Rule** makes it the rule of the net class in one undo step; routing then uses it. If the board has no layer stack, Kelvin says which thickness it assumes and lets you pick a board maker's stack.
 
-The **Signals** tab of [Checks](checks.md#signal-checks) lists tracks that differ from the rule.
+The **Signal** tab of [Checks](checks.md#signal-checks) lists tracks that differ from the rule.
 
 ## Crosstalk between two traces
 

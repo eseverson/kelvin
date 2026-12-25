@@ -22,6 +22,7 @@ const WIDTH_TOLERANCE: f64 = 0.05;
 const GAP_TOLERANCE: f64 = 0.10;
 const LEAST_DIFFERENCE: f64 = 5_000.0;
 const NECK: f64 = 1_000_000.0;
+const STUB: f64 = 100_000.0;
 const COUPLED_LEAST: f64 = 500_000.0;
 const SAMPLE: f64 = 100_000.0;
 const HOLE_LEAST: f64 = 250_000.0;
@@ -272,7 +273,7 @@ pub fn signal_marks(board: &Board, project: Option<&ProjectFile>) -> Marks {
         };
         let target = f64::from(entry.width);
         let width = f64::from(track.width);
-        if (width - target).abs() > (target * WIDTH_TOLERANCE).max(LEAST_DIFFERENCE) {
+        if length >= STUB && (width - target).abs() > (target * WIDTH_TOLERANCE).max(LEAST_DIFFERENCE) {
             let near_pad = |p: V2| {
                 let p = point(p);
                 pads.get(&track.net).is_some_and(|pads| pads.iter().any(|(lo, hi)| p[0] >= lo[0] && p[0] <= hi[0] && p[1] >= lo[1] && p[1] <= hi[1]))

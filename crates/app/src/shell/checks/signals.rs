@@ -98,7 +98,7 @@ pub(in crate::shell) fn poll(s: &mut State) -> bool {
     answered
 }
 
-fn select(s: &mut State, index: usize) {
+pub(in crate::shell) fn select(s: &mut State, index: usize) {
     let Some(&Mark { at, item, .. }) = s.checks.signals.found.marks.get(index) else { return };
     s.checks.signals.selected = Some(index);
     s.set_view(View::Board);
