@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 
 use crate::geom::eda_angle::FULL_CIRCLE;
+use crate::geom::V2;
 use crate::geom::geometry_utils::get_arc_to_segment_count;
 use crate::geom::shape_poly_set::ShapePolySet;
 use crate::pcb::board::Board;
@@ -37,6 +38,8 @@ use super::vrml_layer::{Triangles3d, VrmlLayer};
 const ERR_APPROX_MAX_MM: f64 = 0.005;
 const ART_OFFSET: f64 = 0.025;
 const PLATE_OFFSET: f64 = 0.005;
+const UNDRILLED: V2 = V2 { x: 1, y: 1 };
+const MAX_UNDRILLED_HOLES: usize = 100;
 const MM_PER_IU: f64 = 1.0 / 1e6;
 const PRECISION: usize = 6;
 
@@ -546,8 +549,8 @@ impl<'a> ExporterPcbVrml<'a> {
         self.plated_holes.reset_arc_params();
     }
 
-    fn export_vrml_footprint(&mut self, footprint: &Footprint) {
-        for pad in &footprint.pads {
+    fn export_vrml_footprint(&mut self, footprint: &Footprint, undrilled_holes: bool) {
+        for pad in footprint.pads.iter().filter(|p| undrilled_holes || p.padstack.drill.size != UNDRILLED) {
             self.export_vrml_pad_hole(pad);
         }
         let Some(models) = self.models else { return };
@@ -778,8 +781,9 @@ impl<'a> ExporterPcbVrml<'a> {
         self.export_vrml_solder_mask()?;
         self.export_vrml_via_holes();
         self.export_standard_layers()?;
+        let undrilled = self.board.footprints.iter().flat_map(|f| &f.pads).filter(|p| p.padstack.drill.size == UNDRILLED).count();
         for footprint in &self.board.footprints {
-            self.export_vrml_footprint(footprint);
+            self.export_vrml_footprint(footprint, undrilled <= MAX_UNDRILLED_HOLES);
         }
         self.write_layers();
         Ok(())

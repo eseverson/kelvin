@@ -1920,3 +1920,15 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Test: none. `kelvin pcb export step --include-zones` on `issue24643` stopped before the change and writes the file after it.
 - Outputs: no other output differs. A polygon without an outline has nothing to write.
 - Decided: orchestrator, 2026-12-25.
+
+### The VRML export of a board with many undrilled plated pads
+
+- Lane: orchestrator, 0.2.6
+- Reason class: crashes
+- KiCad source: `pcbnew/exporters/exporter_vrml.cpp`, `ExportVrmlPadHole`; `pcb_io_kicad_sexpr_parser.cpp`, the 1 nm drill of a plated pad that names none.
+- KiCad does: each such pad gets a hole whose plating ring has 80,008 corners. With 1,676 of them (`qa/data/pcbnew/plugins/allegro/boards/VCU118_REV2-0`) `kicad-cli pcb export vrml` ends with `std::bad_alloc` at 27 GB and writes no file.
+- Kelvin does: `export_layers` (`crates/engine/src/pcb/export/vrml/exporter_vrml.rs`) leaves the 1 nm holes out when a board has more than 100 of them.
+- Why: the export used all memory and wrote no file.
+- Test: none. The export of that board ran out of memory before the change and writes the file after it.
+- Outputs: no other output differs. A board with 100 or fewer such pads gets KiCad's holes.
+- Decided: orchestrator, 2026-12-25.
