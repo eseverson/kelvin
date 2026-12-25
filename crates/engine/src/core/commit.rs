@@ -375,6 +375,15 @@ impl<'a> Commit<'a> {
         if !self.design.find(id).is_empty() {
             return Err(CommandError::DuplicateItem(id));
         }
+        if let Item::Board(board_item) = &item {
+            let kicad11 = || match doc {
+                DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
+                _ => self.design.pcb().kicad11.is_some(),
+            };
+            if let Some(message) = crate::kicad11::refuse_in_kicad10(board_item, kicad11) {
+                return Err(CommandError::Refused(message.to_string()));
+            }
+        }
         self.append(doc, item)
     }
 

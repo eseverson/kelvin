@@ -42,6 +42,7 @@ pub mod item_polygons;
 pub mod layer;
 pub mod layer_map;
 pub mod legacy_settings;
+pub mod line_ending;
 pub mod length_delay;
 pub mod lexer;
 pub mod marker;

@@ -81,6 +81,10 @@ pub mod eda_shape {
         shape_type(item) == Some(RECTANGLE)
     }
 
+    pub fn has_line_ends(_: &Cx, item: &ItemRef) -> bool {
+        matches!(item, ItemRef::PcbShape(shape) if shape.base.has_line_endings())
+    }
+
     pub fn eda_shape_angle_avail(_: &Cx, item: &ItemRef) -> bool {
         shape_type(item) == Some(ARC)
     }

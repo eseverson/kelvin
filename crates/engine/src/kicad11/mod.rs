@@ -5,7 +5,9 @@ mod tests;
 mod unseen;
 mod view;
 
+use crate::core::pcb_item::BoardItem;
 use crate::pcb::export::{Reporter, Severity};
+use crate::pcb::item::Drawing;
 use crate::sexpr::{FormatMode, ParseError};
 use std::borrow::Cow;
 
@@ -131,6 +133,16 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
         Ok(Some(view)) => Cow::Owned(view.unseen),
         _ => Cow::Borrowed(&origin.unseen),
     }
+}
+
+pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
+    let ends = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if shape.base.has_line_endings());
+    let has = match item {
+        BoardItem::Drawing(drawing) => ends(drawing),
+        BoardItem::Footprint(footprint) => footprint.drawings.iter().any(ends),
+        _ => false,
+    };
+    (has && !kicad11()).then_some("This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.")
 }
 
 pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with KiCad 10's rules, so KiCad 11 may report different items.";

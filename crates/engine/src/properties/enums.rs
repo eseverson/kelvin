@@ -60,6 +60,7 @@ pub static ISLAND_REMOVAL_MODE: Map = &[(0, "Always"), (1, "Never"), (2, "Below 
 pub static LABEL_SHAPE: Map = &[(0, "Input"), (1, "Output"), (2, "Bidirectional"), (3, "Tri-state"), (4, "Passive")];
 pub static LENGTH_TUNING_MODE: Map = &[(0, "Single track"), (1, "Differential pair"), (2, "Diff pair skew")];
 pub static LINE_STYLE: Map = &[(0, "Solid"), (1, "Dashed"), (2, "Dotted"), (3, "Dash-Dot"), (4, "Dash-Dot-Dot")];
+pub static LINE_ENDING_STYLE: Map = &[(0, "None"), (1, "Arrow"), (4, "Open Arrow"), (2, "Circle"), (3, "Square")];
 pub static PAD_ATTRIB: Map = &[(0, "Through-hole"), (1, "SMD"), (2, "Edge connector"), (3, "NPTH, mechanical")];
 pub static PAD_DRILL_POST_MACHINING_MODE: Map = &[(1, "Not post-machined"), (2, "Counterbore"), (3, "Countersink")];
 pub static PAD_DRILL_SHAPE: Map = &[(0, "Undefined"), (1, "Round"), (2, "Oblong")];

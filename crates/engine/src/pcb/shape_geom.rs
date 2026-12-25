@@ -23,6 +23,7 @@ use crate::geom::shape_simple::ShapeSimple;
 use crate::geom::util::ki_round;
 use crate::geom::V2;
 
+use super::line_ending::Body;
 use super::polyline::LineChain;
 use super::shape::{EdaShape, FillType, Shape, ShapeType};
 use super::trigo::{EdaAngle, ANGLE_0, ANGLE_180, ANGLE_270, ANGLE_90};
@@ -108,6 +109,10 @@ impl EdaShape {
             }
         }
         bbox.inflate_by(self.width().max(0) / 2);
+        if let Some(endings) = self.endings_bounding_box(self.width(), max_error) {
+            bbox.merge_point(endings.origin());
+            bbox.merge_point(endings.end());
+        }
         bbox.normalize();
         bbox
     }
@@ -157,6 +162,22 @@ impl EdaShape {
     }
 
     pub fn make_effective_shapes(&self, edge_only: bool, proxy: bool, max_error: i32) -> Vec<GeomShape> {
+        if !self.has_line_endings() {
+            return self.make_body_shapes(edge_only, proxy, max_error);
+        }
+        let mut shapes = self.make_stroking_shapes(edge_only, proxy, max_error);
+        shapes.extend(self.ending_shapes(self.width(), max_error));
+        shapes
+    }
+
+    pub fn make_stroking_shapes(&self, edge_only: bool, proxy: bool, max_error: i32) -> Vec<GeomShape> {
+        match self.open_body(self.width(), max_error).filter(|_| self.has_line_endings()) {
+            Some(body) => self.body_shapes(&body, self.width(), max_error),
+            None => self.make_body_shapes(edge_only, proxy, max_error),
+        }
+    }
+
+    fn make_body_shapes(&self, edge_only: bool, proxy: bool, max_error: i32) -> Vec<GeomShape> {
         let mut shapes = Vec::new();
         let width = self.width();
         let solid_fill = !edge_only && (self.is_solid_fill() || self.is_hatched_fill() || proxy);
@@ -242,6 +263,27 @@ impl EdaShape {
     }
 
     pub fn transform_shape_to_polygon_with_fill(&self, buffer: &mut ShapePolySet, clearance: i32, error: i32, error_loc: ErrorLoc, proxy: bool, include_fill: bool) {
+        if !self.has_line_endings() {
+            return self.body_to_polygon(buffer, clearance, error, error_loc, proxy, include_fill);
+        }
+        let width = self.width() + 2 * clearance;
+        match self.open_body(self.width(), error) {
+            None => self.body_to_polygon(buffer, clearance, error, error_loc, proxy, include_fill),
+            Some(Body::Segment(start, end)) => transform_oval_to_polygon(buffer, start, end, width, error, error_loc, 0),
+            Some(body) => {
+                for shape in self.body_shapes(&body, width, error) {
+                    match shape {
+                        GeomShape::Arc(arc) => transform_arc_to_polygon(buffer, arc.p0(), arc.arc_mid(), arc.p1(), width, error, error_loc),
+                        GeomShape::Segment(segment) => transform_oval_to_polygon(buffer, segment.get_seg().a, segment.get_seg().b, width, error, error_loc, 0),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        self.endings_to_polygon(buffer, clearance, error, error_loc, self.width());
+    }
+
+    fn body_to_polygon(&self, buffer: &mut ShapePolySet, clearance: i32, error: i32, error_loc: ErrorLoc, proxy: bool, include_fill: bool) {
         let solid_fill = self.is_solid_fill() || (self.is_hatched_fill() && !include_fill) || proxy;
         let width = self.width() + 2 * clearance;
         match self.shape {

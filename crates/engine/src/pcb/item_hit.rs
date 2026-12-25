@@ -64,6 +64,10 @@ fn round_rect_polygon(shape: &EdaShape, max_error: i32) -> ShapePolySet {
 }
 
 pub fn shape_hit_point(shape: &EdaShape, position: V2, accuracy: i32, max_error: i32) -> bool {
+    if shape.has_line_endings() {
+        let compound = ShapeCompound::from_shapes(shape.make_effective_shapes(false, false, max_error));
+        return ShapeRef::Compound(&compound).collide_point(position, accuracy.max(0), None, None);
+    }
     let mut max_dist = f64::from(accuracy);
     if shape.width() > 0 {
         max_dist += f64::from(shape.width()) / 2.0;

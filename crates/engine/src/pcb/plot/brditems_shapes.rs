@@ -207,6 +207,9 @@ impl BrdItemsPlotter<'_> {
         let md = metadata(format, &gbr_metadata);
         if matches!(line_style, LineStyle::Default | LineStyle::Solid) {
             match eda.shape {
+                _ if (eda.has_line_endings() || board.kicad11.is_some()) && eda.open_body(thickness, board.design.max_error).is_some() => {
+                    self.plot_open_body(eda, thickness, md)
+                }
                 ShapeType::Segment => self.out.p().thick_segment(eda.start, eda.end, thickness, md),
                 ShapeType::Circle => {
                     if is_solid_fill {
@@ -288,7 +291,7 @@ impl BrdItemsPlotter<'_> {
             let shapes = if eda.shape == ShapeType::Bezier {
                 vec![GeomShape::LineChain(Box::new(ShapeLineChain::from_points(&eda.bezier_points(board.design.max_error), false)))]
             } else {
-                eda.make_effective_shapes(true, false, board.design.max_error)
+                eda.make_stroking_shapes(true, false, board.design.max_error)
             };
             let settings = self.out.p().render_settings().clone();
             let width = eda.width();
@@ -297,6 +300,7 @@ impl BrdItemsPlotter<'_> {
                 stroke(geom, line_style, width, &settings, &mut |a, b| out.p().thick_segment(a, b, thickness, md));
             }
         }
+        self.plot_line_endings(eda, thickness, md);
         if is_hatched_fill {
             let hatching = shape_hatching(board, shape, parent_fp);
             for index in 0..hatching.outline_count() {

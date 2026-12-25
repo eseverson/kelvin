@@ -1,6 +1,7 @@
 // Port of KiCad 10.0.8 common/eda_shape.cpp, eeschema/sch_shape.cpp: the getters and setters of EDA_SHAPE for board shapes, text boxes, schematic shapes, schematic text boxes and rule areas.
 
 use crate::geom::V2;
+use crate::pcb::line_ending::EndingStyle;
 use crate::pcb::shape::{FillType as PcbFill, LineStyle, ShapeType, Stroke as PcbStroke, StrokeColor};
 use crate::pcb::trigo::{EdaAngle, rotate_point_about};
 use crate::sch::common::{Color, Fill as SchFill, FillType as SchFillType, Stroke as SchStroke};
@@ -314,6 +315,21 @@ pub fn corner_radius_validator(_: &Cx, item: &ItemRef, value: &Value) -> Result<
     }
 }
 
+const ENDINGS: [EndingStyle; 5] = [EndingStyle::None, EndingStyle::Arrow, EndingStyle::Circle, EndingStyle::Square, EndingStyle::ArrowOpen];
+
+fn ending_style(item: &ItemRef, at: usize) -> Value {
+    let style = match item {
+        ItemRef::PcbShape(shape) => shape.base.endings[at].style,
+        _ => EndingStyle::None,
+    };
+    Value::Enum(ENDINGS.iter().position(|&known| known == style).unwrap_or(0) as i32)
+}
+
+fn set_ending_style(item: &mut ItemMut, at: usize, value: i32) {
+    let ItemMut::PcbShape(shape) = item else { wrong_item() };
+    shape.base.endings[at].style = ENDINGS.get(value as usize).copied().unwrap_or(EndingStyle::None);
+}
+
 pub fn accessor(name: &str) -> Option<Accessor> {
     macro_rules! get {
         ($g:ident => $e:expr) => {
@@ -385,6 +401,14 @@ pub fn accessor(name: &str) -> Option<Accessor> {
         "Line Color" => read_write(get!(g => Value::Color(g.color)), |_, i, v| {
             let Value::Color(color) = v else { wrong_item() };
             geo_mut(i).set_color(color);
+            Ok(())
+        }),
+        "Start Shape" => read_write(|_, i| Ok(ending_style(i, 0)), |_, i, v| {
+            set_ending_style(i, 0, int(v));
+            Ok(())
+        }),
+        "End Shape" => read_write(|_, i| Ok(ending_style(i, 1)), |_, i, v| {
+            set_ending_style(i, 1, int(v));
             Ok(())
         }),
         "Angle" => read_write(|_, i| Ok(Value::Angle(arc_angle(i))), |_, i, v| {

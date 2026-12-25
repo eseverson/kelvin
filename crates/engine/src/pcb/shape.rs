@@ -5,6 +5,7 @@ use crate::geom::V2;
 use crate::kiid::Kiid;
 
 use super::layer::*;
+use super::line_ending::LineEnding;
 use super::lexer::{Result, Tok};
 use super::out::{fp_xy, iu, Out, CTL_OMIT_PAD_NETS};
 use super::parser::{FpFrame, Parser};
@@ -198,6 +199,7 @@ pub struct ShapeExtra {
     pub poly: PolySet,
     pub fill_color: StrokeColor,
     pub stored_bezier_points: Option<Vec<V2>>,
+    pub endings: [LineEnding; 2],
 }
 
 static NO_EXTRA: ShapeExtra = ShapeExtra {
@@ -208,6 +210,7 @@ static NO_EXTRA: ShapeExtra = ShapeExtra {
     poly: Vec::new(),
     fill_color: StrokeColor { r: 0, g: 0, b: 0, a: 0.0 },
     stored_bezier_points: None,
+    endings: [LineEnding::NONE; 2],
 };
 
 #[derive(Clone, Default)]
@@ -721,6 +724,8 @@ impl Parser<'_> {
                     self.need_right()?;
                 }
                 "stroke" => self.parse_stroke(&mut stroke)?,
+                "start_shape" => shape.base.endings[0] = self.parse_line_ending()?,
+                "end_shape" => shape.base.endings[1] = self.parse_line_ending()?,
                 "tstamp" | "uuid" => shape.uuid = self.parse_uuid()?,
                 "fill" => {
                     found_fill = true;
@@ -812,6 +817,7 @@ impl Out<'_> {
             )),
         }
         s.stroke.format(self);
+        self.format_line_endings(s);
         if matches!(s.shape, ShapeType::Poly | ShapeType::Rectangle | ShapeType::Circle) {
             match s.fill {
                 FillType::Hatch => self.print("(fill hatch)"),

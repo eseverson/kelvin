@@ -280,3 +280,18 @@ fn a_file_with_crlf_lines_is_written_with_plain_newlines_for_the_text_writer_to_
     let edited = crate::pcb::write_board(&board);
     assert!(!edited.contains('\r') && edited.contains("gr_ellipse"), "{edited:?}");
 }
+
+#[test]
+fn pasting_a_line_with_an_end_shape_into_a_kicad_10_board_is_refused() {
+    let dir = folder("paste-ends");
+    let file = dir.join("b.kicad_pcb");
+    std::fs::write(&file, "(kicad_pcb (version 20260206) (generator \"pcbnew\") (generator_version \"10.0\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)))\n").expect("the board is written");
+    let mut engine = Engine::open(&file).expect("the board opens");
+    let text = "(kicad_pcb (version 20260206) (generator \"pcbnew\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)) (gr_line (start 0 0) (end 10 0) (stroke (width 0.1) (type solid)) (start_shape arrow) (layer \"F.Cu\") (uuid \"11111111-1111-1111-1111-111111111111\")))";
+    let pasted = engine.apply_batch(&[Call { command: "clipboard.paste".to_owned(), args: serde_json::json!({ "text": text }) }]).map(|_| ());
+    let drawings = engine.design().board.as_ref().map_or(0, |(_, board)| board.drawings.len());
+    std::fs::remove_dir_all(&dir).ok();
+    let refused = format!("{:?}", pasted.expect_err("KiCad 10 could not open the saved file"));
+    assert!(refused.contains("cannot hold line end shapes"), "{refused}");
+    assert_eq!(drawings, 0);
+}

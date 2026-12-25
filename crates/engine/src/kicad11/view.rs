@@ -33,7 +33,7 @@ impl Kind {
 
 pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
     let name = child.name();
-    if matches!(name, "custom_property" | "start_shape" | "end_shape") {
+    if name == "custom_property" || matches!(name, "start_shape" | "end_shape") && !draws_line_endings(kind, parent) {
         return true;
     }
     let first = child.atom(0).map_or("", |atom| atom.raw);
@@ -66,6 +66,10 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             _ => false,
         },
     }
+}
+
+fn draws_line_endings(kind: Kind, parent: &str) -> bool {
+    matches!(kind, Kind::Board | Kind::Footprint) && matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly")
 }
 
 pub(super) fn tree(source: &str) -> Result<List<'_>, ParseError> {
