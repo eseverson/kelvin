@@ -18,7 +18,7 @@ use crate::project::project_file::ProjectFile;
 use super::args::{ArgDef, ArgKind, Args};
 use super::commands::CommandDef;
 use super::commit::Commit;
-use super::impedance_targets::{self, layer_rows, planes, profile_name};
+use super::impedance_targets::{self, layer_rows, planes, pours_on_signal_layers, profile_name};
 use super::pcb_net_query::{board_of, missing_net, named_net};
 use super::queries::QueryDef;
 use super::{setup, stackup_preset, CommandError, Engine, ReadScope};
@@ -178,7 +178,7 @@ fn assumed(board: &Board, preset: Option<&Preset>) -> Option<Stackup> {
 
 fn references(board: &Board) -> (Vec<PcbLayerId>, bool) {
     let found = planes(board);
-    if found.is_empty() && board.copper_layer_count == 2 { (vec![B_CU], true) } else { (found, false) }
+    if found.is_empty() && board.copper_layer_count == 2 && pours_on_signal_layers(board, &[]).is_empty() { (vec![B_CU], true) } else { (found, false) }
 }
 
 fn warnings(board: &Board, request: &Request, placement: &Placement) -> Vec<String> {
