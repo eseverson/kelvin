@@ -69,6 +69,10 @@ impl Origin {
         &self.unseen
     }
 
+    pub(crate) fn original(&self) -> &str {
+        &self.original
+    }
+
     pub(crate) fn net_chains(&self) -> Vec<Vec<String>> {
         view::tree(&self.renamed).map(|root| view::net_chains(&root)).unwrap_or_default()
     }
@@ -137,12 +141,19 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
 
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
     let ends = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if shape.base.has_line_endings());
-    let has = match item {
-        BoardItem::Drawing(drawing) => ends(drawing),
-        BoardItem::Footprint(footprint) => footprint.drawings.iter().any(ends),
-        _ => false,
+    let knockout = |drawing: &Drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout));
+    let drawings: &[Drawing] = match item {
+        BoardItem::Drawing(drawing) => std::slice::from_ref(drawing),
+        BoardItem::Footprint(footprint) => &footprint.drawings,
+        _ => &[],
     };
-    (has && !kicad11()).then_some("This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.")
+    if !drawings.iter().any(|drawing| ends(drawing) || knockout(drawing)) || kicad11() {
+        return None;
+    }
+    Some(match drawings.iter().any(ends) {
+        true => "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead.",
+        false => "This is a KiCad 10 file, which cannot hold knockout table cells. Add the item to a KiCad 11 file instead.",
+    })
 }
 
 pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with KiCad 10's rules, so KiCad 11 may report different items.";

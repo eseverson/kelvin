@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use crate::sch::connectivity::graph::wx_less;
-use crate::sch::connectivity::items::{ItemType, symbol_pins};
+use crate::sch::connectivity::items::{ItemType, expand_stacked_pin_notation, symbol_pins};
 use crate::sch::field::FieldId;
 use crate::sch::lib_symbol::{LibSymbol, PowerKind, str_num_cmp_ignore_case};
 use crate::sch::screen::SchItem;
@@ -87,7 +87,7 @@ impl<'a> Netlist<'a> {
         pins
     }
 
-    pub fn sorted_net_pins(&self, net_name: impl Fn(&str) -> String, keep: impl Fn(&Symbol) -> bool) -> Vec<(String, Vec<(String, String)>)> {
+    pub fn sorted_net_pins(&self, net_name: impl Fn(&str) -> String, keep: impl Fn(&Symbol) -> bool, pads: bool) -> Vec<(String, Vec<(String, String)>)> {
         let graph = &self.graph;
         let d = self.design;
         let mut all_nets = Vec::new();
@@ -103,6 +103,7 @@ impl<'a> Netlist<'a> {
                     let symbol = d.symbol(g.screen, g.index);
                     if keep(symbol) {
                         let number = g.pin.as_ref().expect("a pin item has pin data").number.clone();
+                        let number = if pads { self.pad_name(g.screen, symbol, sheet, number) } else { number };
                         sorted_items.push((d.symbol_ref(g.screen, symbol, sheet, false), number));
                     }
                 }
@@ -115,12 +116,21 @@ impl<'a> Netlist<'a> {
         all_nets
     }
 
+    pub fn pad_name(&self, screen: usize, symbol: &Symbol, sheet: usize, number: String) -> String {
+        if self.pin_maps.is_empty() {
+            return number;
+        }
+        let footprint = self.design.symbol_text(screen, symbol, field_text(symbol, FieldId::Footprint), sheet, 0);
+        self.pin_maps.get(screen, &symbol.sch_symbol_library_name(), &footprint).and_then(|map| map.get(&number)).cloned().unwrap_or(number)
+    }
+
     fn push_pins(&self, pins: &mut Vec<PinInfo>, (screen, index, symbol): SymbolRef<'a>, sheet: usize) {
         let graph = &self.graph;
         for id in symbol_pins(&graph.table, self.design, screen, index, symbol, sheet) {
             let Some(conn) = graph.connection(id, sheet) else { continue };
             let net_name = graph.conns.name(conn, false);
-            for num in graph.item(id).pin.as_ref().expect("a pin item has pin data").stacked_numbers() {
+            let number = graph.item(id).pin.as_ref().expect("a pin item has pin data").number.clone();
+            for num in expand_stacked_pin_notation(&self.pad_name(screen, symbol, sheet, number)).0 {
                 pins.push(PinInfo { num, net_name: net_name.to_string() });
             }
         }

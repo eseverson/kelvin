@@ -46,7 +46,6 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             "drill_symbol_profile" => parent == "setup",
             "height" => parent == "footprint",
             "sim_electrical_type" => parent == "pad",
-            "knockout" => parent == "table_cell",
             "spec_frequency" | "dielectric_model" => parent == "layer",
             "thieving" => parent == "fill",
             "mode" => parent == "fill" && first == "thieving",

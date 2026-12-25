@@ -155,7 +155,7 @@ impl<'a> Netlist<'a> {
 
     fn to_allegro_nets(&self, out: &mut String) {
         out.push_str("$NETS\n");
-        for (net_name, nodes) in self.sorted_net_pins(str::to_string, |symbol| !symbol.excluded_from_board) {
+        for (net_name, nodes) in self.sorted_net_pins(str::to_string, |symbol| !symbol.excluded_from_board, true) {
             let mut net_nodes: Vec<(String, String)> = nodes.into_iter().filter(|(reference, _)| !reference.starts_with('#')).collect();
             if net_nodes.is_empty() {
                 continue;

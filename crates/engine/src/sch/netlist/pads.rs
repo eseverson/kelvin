@@ -31,7 +31,7 @@ impl Netlist<'_> {
 
     fn write_list_of_nets_pads(&self, out: &mut String) {
         out.push_str("*NET*\n");
-        for (net_name, pins) in self.sorted_net_pins(str::to_string, |_| true) {
+        for (net_name, pins) in self.sorted_net_pins(str::to_string, |_| true, false) {
             let net_conns: Vec<String> =
                 pins.iter().filter(|(reference, _)| !reference.starts_with('#')).map(|(reference, pin)| format!("{reference}.{pin}")).collect();
             if net_conns.len() > 1 {

@@ -6,6 +6,7 @@ use crate::sexpr;
 
 pub use crate::geom::stl_sort as std_sort;
 pub mod annotate;
+pub(crate) mod variant_override;
 pub mod autoplace_fields;
 pub mod bitmap_base;
 pub mod wx_image;

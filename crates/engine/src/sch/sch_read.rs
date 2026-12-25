@@ -39,6 +39,7 @@ pub(super) fn parse_root_sheet(source: &str) -> Result<(Screen, Option<SchError>
     let unread = read_into(&tree, None, None, true, &mut screen)?;
     if let Some(view) = view {
         keep_origin(&mut screen, view, source);
+        crate::sch::variant_override::apply(&mut screen, source);
     }
     Ok((screen, unread))
 }
@@ -489,7 +490,7 @@ impl SchReader {
                                 excluded_from_bom: symbol.excluded_from_bom,
                                 excluded_from_board: symbol.excluded_from_board,
                                 excluded_from_pos_files: symbol.excluded_from_pos_files,
-                                fields: Default::default(),
+                                ..Variant::default()
                             };
                             parse_variant(&self.r, entry, variant, &mut instance.variants)?;
                         }
@@ -616,7 +617,7 @@ impl SchReader {
                                 excluded_from_bom: sheet.excluded_from_bom,
                                 excluded_from_board: sheet.excluded_from_board,
                                 excluded_from_pos_files: false,
-                                fields: Default::default(),
+                                ..Variant::default()
                             };
                             parse_variant(&self.r, entry, variant, &mut instance.variants)?;
                         }

@@ -10,7 +10,6 @@ pub enum Gap {
     Ellipse,
     LineEnding,
     Thieving,
-    Knockout,
     DrillChart,
     DrillSymbol,
     DrillTolerance,
@@ -64,7 +63,6 @@ impl Gap {
             Gap::Ellipse => "ellipses",
             Gap::LineEnding => "line end shapes",
             Gap::Thieving => "copper thieving zone fills",
-            Gap::Knockout => "knockout table cells",
             Gap::DrillChart => "drill charts and drill maps",
             Gap::DrillSymbol => "drill symbol settings",
             Gap::DrillTolerance => "drill hole tolerances",
@@ -92,7 +90,7 @@ impl Gap {
     }
 
     fn is_drawn(self) -> bool {
-        matches!(self, Gap::Ellipse | Gap::LineEnding | Gap::Thieving | Gap::Knockout | Gap::DrillChart | Gap::StackupTable)
+        matches!(self, Gap::Ellipse | Gap::LineEnding | Gap::Thieving | Gap::DrillChart | Gap::StackupTable)
     }
 
     fn matters_to_checks(self) -> bool {
@@ -129,8 +127,8 @@ impl Unseen {
             Output::DrillMap => gap == Gap::DrillSymbol || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
             Output::BoardOutline => gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
             Output::SchematicPlot => matches!(gap, Gap::Ellipse | Gap::LineEnding | Gap::Image | Gap::PinDisplay),
-            Output::Netlist => matches!(gap, Gap::PinMap | Gap::StackedPinEscape | Gap::VariantOverride | Gap::RuleAreaVariant),
-            Output::PartsList => matches!(gap, Gap::VariantOverride | Gap::RuleAreaVariant),
+            Output::Netlist => matches!(gap, Gap::StackedPinEscape | Gap::RuleAreaVariant),
+            Output::PartsList => matches!(gap, Gap::RuleAreaVariant),
             Output::Statistics => gap == Gap::NonComponentPad || gap.is_drawn() && self.on_any(Lset::of(&[EDGE_CUTS])),
         }
     }
@@ -253,7 +251,6 @@ fn gap_of(list: &List, parent: &str, kind: Kind, version: i32) -> Option<Gap> {
             "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" | "ellipse" | "ellipse_arc" => Gap::Ellipse,
             "height" => Gap::FootprintHeight,
             "sim_electrical_type" => Gap::PadSimulation,
-            "knockout" => Gap::Knockout,
             "thieving" => Gap::Thieving,
             "mode" => return None,
             "model" => Gap::ExtrudedModel,
