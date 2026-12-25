@@ -47,7 +47,7 @@ fn asked(args: &[String]) -> Result<Asked, String> {
         return Err(USAGE.to_owned());
     }
     let out = out.ok_or_else(|| USAGE.to_owned())?;
-    let name = name.unwrap_or_else(|| if is_design_file(&out) { out.clone() } else { files[1].clone() });
+    let name = name.unwrap_or_else(|| if is_design_file(&files[1]) { files[1].clone() } else { out.clone() });
     if !is_design_file(&name) {
         return Err(format!("{} is not a .kicad_pcb, .kicad_sch, .kicad_sym or .kicad_mod file. Name its real path with --path.", name.display()));
     }

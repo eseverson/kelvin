@@ -1899,3 +1899,13 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 - Code: `crates/engine/src/usage.rs`, `crates/app/src/usage.rs`, `site/functions/usage.js`.
 - Outputs: none. No design file changes.
 - Decided: the owner, 2026-12-25.
+
+## Lane 026-merge (0.2.6)
+
+### A pull joins two people's changes to a board or schematic
+
+- KiCad does: a pull whose merge conflicts is aborted, and the person resolves it outside KiCad. Plain git can also join a design file into one that does not open.
+- Kelvin does: a board, schematic, symbol or footprint file that both sides changed is joined item by item. Only items that both changed in the same way are asked. Zone fills of a joined board are made again.
+- Code: `crates/engine/src/vcs/three_way/`.
+- Outputs: the joined file holds no new tokens and KiCad 10 reads it.
+- Decided: the owner, 2026-12-25 (feature approval).

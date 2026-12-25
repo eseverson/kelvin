@@ -126,7 +126,9 @@ kelvin plugin run via-stitch --board board.kicad_pcb --param net=GND --param spa
 | `kelvin ax` | Prints project state for the project in the current folder |
 | `kelvin ax setup --print` | Prints a `SKILL.md` and the MCP registration |
 | `kelvin ax setup --install CLIENT` | Writes the MCP registration into an agent's configuration file |
-| `kelvin api serve FILE` | Serves KiCad's IPC API for one project |
+| `kelvin merge BASE OURS THEIRS -o OUT` joins two people's changes to a board, schematic, symbol or footprint file. It exits `0` when joined and `1` when both changed the same items; `OUT` then holds your version of those. `--take ours` or `--take theirs` settles them. `kelvin merge --install` shows how it would make git use this in one repository, and does it with `--yes`.
+
+`kelvin api serve FILE` | Serves KiCad's IPC API for one project |
 
 `kelvin mcp` accepts `--level read|design|project|all` and `--full-tools`. The stricter of `--level` and the `KELVIN_LEVEL` environment variable wins, and a `.kelvin/agent-level` file in the project can only lower the level. See [An outside agent over MCP](ai.md#an-outside-agent-over-mcp) for setup steps.
 
