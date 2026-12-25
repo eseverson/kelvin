@@ -234,6 +234,7 @@ shell/tools/edit.rs	whole design	3
 shell/tools/edit/carry.rs	whole design	1
 shell/tools/edit_keys.rs	whole design	1
 shell/tools/grid.rs	whole design	2
+shell/tools/inplace.rs	whole design	1
 shell/tools/meander.rs	whole design	1
 shell/tools/mod.rs	file	1
 shell/tools/pick.rs	whole design	1

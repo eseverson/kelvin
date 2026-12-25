@@ -1,19 +1,31 @@
 # 026-windows: fewer pop-up windows
 
-## Which windows people meet (read from the code; not measured from users)
-Three tasks: draw a 10-part schematic, lay out and route it, make factory files. Counts are estimates of opens per task.
+Done. Branch 026-windows.
 
-| Window | Opened by | Opens per task | Choice |
-| --- | --- | --- | --- |
-| Text Item Properties (reference, value, footprint) | V, U, F, double-click a text | about 20 (10 values, 10 footprints) | replace: box on the drawing |
-| Label form | each net, global, hierarchical label | about 8 | replace: box on the drawing |
-| Track and via properties | E, double-click | about 4 | replace: side panel, E again |
-| Footprint properties | E, double-click | about 3 | replace: side panel, E again |
-| Pad properties | E, double-click | about 2 (many in the footprint editor) | replace: side panel, E again |
-| Zone properties | drawing a zone, E | 1 or 2 | keep: its fields are not all in the panel |
-| Update PCB from schematic | F8 | 1 | keep: a flow of its own |
-| Plot, drill, position, BOM | factory output | 1 each | keep: flows of their own |
-| Symbol chooser, footprint chooser | A, Choose | 10 | keep: pickers |
+## Which windows people meet
+Read from the code for three tasks: draw a 10-part schematic, lay out and route it, make the factory files. "Opens" are estimates, not usage data. "Clicks" counts mouse clicks for one edit by mouse.
 
-## Left
-- Build and checks on box kelvin-f-8, app drive of the three tasks, pictures.
+| Window | Opened by | Opens per task | Before | After |
+| --- | --- | --- | --- | --- |
+| Text Item Properties (reference, value, footprint) | V, U, F, double-click | about 20 | 1 window, double-click + Save | 0 windows, double-click + Enter |
+| Label form | each label | about 8 | 1 window each | 0 windows, click, type, Enter |
+| Track and via properties | E, double-click | about 4 | 1 window | 0 windows; E again for it |
+| Footprint properties | E, double-click | about 3 | 1 window | 0 windows; E again for it |
+| Pad properties | E, double-click | about 2 | 1 window | 0 windows; E again for it |
+
+Total for these: about 37 window opens down to 0. Kept: zone properties (fields not in the panel), Update PCB, plot, drill, position and BOM (flows of their own), symbol and footprint choosers.
+
+## Decisions
+- E on a track, via, pad or footprint: side panel with Width, Diameter, Size X or Position X ready to type. E again (untouched field or same selection), the panel button, or right-click Properties: full window.
+- Field box: Enter saves, Escape takes back, Tab saves and goes Reference, Value, Footprint; clicking elsewhere saves. Cmd/Ctrl+Enter or All properties: full window with the typed text.
+- Label box uses the last shape and style. Class labels keep the form (they need the net class).
+- One frame-thread engine write added to theme/frame_touch_budget.txt.
+- New tests: none.
+
+## Evidence
+- Temporary headless drive of real keys on pic_programmer (removed after): ~/kelvin-build/026/windows/proof.log. One undo step per edit; label placed; windows open only on the second E, All properties and right-click.
+- Pictures in ~/kelvin-build/026/windows/: inplace-* (after), *-properties and class-label-form (before).
+- 421 app tests pass, 18 ignored. cargo check --workspace --all-targets passes.
+
+## Not proven
+- Not tried by hand in a windowed app; no macOS or Windows run.
