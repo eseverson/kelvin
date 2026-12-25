@@ -120,6 +120,7 @@ pub struct DrcEngine {
     pub(crate) own_clearance_cache: ShardedMap<(Kiid, PcbLayerId), i32>,
     error_limits: Mutex<ErrorLimits>,
     unlimited_errors: bool,
+    zone_marker_paths_skipped: bool,
     ignored_providers_skipped: bool,
     run_caches: Option<Arc<super::cache::RunCaches>>,
     keepout_zones: HashMap<usize, ItemId>,
@@ -163,6 +164,7 @@ impl DrcEngine {
             own_clearance_cache: ShardedMap::default(),
             error_limits: Mutex::new([ERROR_LIMIT; DRC_CODE_COUNT]),
             unlimited_errors: false,
+            zone_marker_paths_skipped: false,
             ignored_providers_skipped: false,
             run_caches: None,
             keepout_zones: HashMap::new(),
@@ -436,6 +438,14 @@ impl DrcEngine {
 
     pub fn report_every_error(&mut self) {
         self.unlimited_errors = true;
+    }
+
+    pub fn skip_zone_marker_paths(&mut self) {
+        self.zone_marker_paths_skipped = true;
+    }
+
+    pub(crate) fn skips_zone_marker_paths(&self) -> bool {
+        self.zone_marker_paths_skipped
     }
 
     pub fn skip_ignored_providers(&mut self) {
