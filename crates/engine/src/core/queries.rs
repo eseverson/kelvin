@@ -56,6 +56,8 @@ pub const ITEM_KINDS: &[&str] = &[
     "gr_circle",
     "gr_poly",
     "gr_curve",
+    "gr_ellipse",
+    "gr_ellipse_arc",
     "gr_text",
     "gr_text_box",
     "dimension",
@@ -74,6 +76,8 @@ pub const ITEM_KINDS: &[&str] = &[
     "fp_circle",
     "fp_poly",
     "fp_curve",
+    "fp_ellipse",
+    "fp_ellipse_arc",
     "fp_text",
     "fp_text_box",
 ];
@@ -713,11 +717,11 @@ const SCREEN_KINDS: &[&str] = &[
     "label", "global_label", "hierarchical_label", "netclass_flag", "text_box", "table", "image", "group",
 ];
 const BOARD_KINDS: &[&str] = &[
-    "footprint", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve", "gr_text", "gr_text_box", "dimension", "target", "barcode",
+    "footprint", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve", "gr_ellipse", "gr_ellipse_arc", "gr_text", "gr_text_box", "dimension", "target", "barcode",
     "image", "table", "segment", "arc", "via", "zone", "point", "group", "generated",
 ];
 const FOOTPRINT_KINDS: &[&str] = &[
-    "property", "pad", "fp_line", "fp_rect", "fp_arc", "fp_circle", "fp_poly", "fp_curve", "fp_text", "fp_text_box", "dimension", "target",
+    "property", "pad", "fp_line", "fp_rect", "fp_arc", "fp_circle", "fp_poly", "fp_curve", "fp_ellipse", "fp_ellipse_arc", "fp_text", "fp_text_box", "dimension", "target",
     "barcode", "image", "table", "zone", "point", "group",
 ];
 

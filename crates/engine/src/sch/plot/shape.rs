@@ -68,6 +68,13 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
     let pt_list: Vec<V2> = match shape.kind {
         ShapeKind::Poly => shape.points.iter().map(|p| frame.point(*p)).collect(),
         ShapeKind::Bezier => bezier_points(shape.start, shape.bezier_c1, shape.bezier_c2, shape.end).iter().map(|p| frame.point(*p)).collect(),
+        ShapeKind::Ellipse | ShapeKind::EllipseArc => {
+            let mut points: Vec<V2> = shape.ellipse.polyline(shape.kind == ShapeKind::EllipseArc, SCH_MAX_ERROR).iter().map(|p| frame.point(*p)).collect();
+            if shape.kind == ShapeKind::Ellipse {
+                points.extend(points.first().copied());
+            }
+            points
+        }
         _ => Vec::new(),
     };
     let color_mode = plotter.color_mode();
@@ -134,7 +141,7 @@ pub fn plot_shape(plotter: &mut dyn Plotter, shape: &Shape, background: bool, ct
             plotter.circle(center, shape.radius() * 2, fill, pen_size);
         }
         ShapeKind::Rectangle => plotter.rect(start, end, fill, pen_size, shape.corner_radius),
-        ShapeKind::Poly | ShapeKind::Bezier => plotter.plot_poly(&pt_list, fill, pen_size, None),
+        ShapeKind::Poly | ShapeKind::Bezier | ShapeKind::Ellipse | ShapeKind::EllipseArc => plotter.plot_poly(&pt_list, fill, pen_size, None),
     }
     plotter.set_dash(pen_size, LineStyle::Solid);
 }

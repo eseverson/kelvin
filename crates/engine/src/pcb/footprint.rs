@@ -426,7 +426,7 @@ impl Parser<'_> {
                         FpText::Text(text) => fp.drawings.push(Drawing::Text(Box::new(text))),
                     }
                 }
-                "fp_arc" | "fp_circle" | "fp_curve" | "fp_rect" | "fp_line" | "fp_poly" => {
+                "fp_arc" | "fp_circle" | "fp_curve" | "fp_ellipse" | "fp_ellipse_arc" | "fp_rect" | "fp_line" | "fp_poly" => {
                     let frame = fp.frame();
                     let shape = self.parse_pcb_shape(Some(&frame))?;
                     fp.drawings.push(Drawing::Shape(shape));
@@ -679,6 +679,20 @@ pub(crate) fn cmp_drawings(a: &Drawing, b: &Drawing) -> bool {
                 ShapeType::Bezier => {
                     if let Some(r) = pt(ea.bezier_c1, eb.bezier_c1).or_else(|| pt(ea.bezier_c2, eb.bezier_c2)) {
                         return r;
+                    }
+                }
+                ShapeType::Ellipse | ShapeType::EllipseArc => {
+                    let (a, b) = (ea.ellipse, eb.ellipse);
+                    if let Some(r) = pt(a.center, b.center) {
+                        return r;
+                    }
+                    let tenths = |degrees: f64| (degrees * 10.0).round() as i32;
+                    let mut keys = vec![(a.major, b.major), (a.minor, b.minor), (tenths(a.rotation), tenths(b.rotation))];
+                    if ea.shape == ShapeType::EllipseArc {
+                        keys.extend([(tenths(a.start), tenths(b.start)), (tenths(a.end), tenths(b.end))]);
+                    }
+                    if let Some(&(x, y)) = keys.iter().find(|(x, y)| x != y) {
+                        return x < y;
                     }
                 }
                 ShapeType::Poly => {

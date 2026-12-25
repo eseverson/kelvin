@@ -42,7 +42,7 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             "drill_chart" | "drill_map" | "stackup_table" | "grid_item" | "net_chains" => parent == "kicad_pcb",
             "link" => parent == "placement",
             "rotate" | "opacity" => parent == "image",
-            "gr_ellipse" | "gr_ellipse_arc" | "fp_ellipse" | "fp_ellipse_arc" => true,
+            "gr_ellipse" | "gr_ellipse_arc" => parent == "primitives",
             "drill_symbol_profile" => parent == "setup",
             "height" => parent == "footprint",
             "sim_electrical_type" => parent == "pad",
@@ -60,14 +60,13 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             "symbol_override" => parent == "variant",
             "instances" => parent == "rule_area",
             "number_display" | "stack_icon_on_name" => parent == "pin",
-            "ellipse" | "ellipse_arc" => true,
             _ => false,
         },
     }
 }
 
 fn draws_line_endings(kind: Kind, parent: &str) -> bool {
-    matches!(kind, Kind::Board | Kind::Footprint) && matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly")
+    matches!(kind, Kind::Board | Kind::Footprint) && matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "gr_ellipse_arc" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly" | "fp_ellipse_arc")
 }
 
 pub(super) fn tree(source: &str) -> Result<List<'_>, ParseError> {

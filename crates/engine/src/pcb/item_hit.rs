@@ -100,6 +100,14 @@ pub fn shape_hit_point(shape: &EdaShape, position: V2, accuracy: i32, max_error:
             points.windows(2).any(|pair| test_segment_hit(position, pair[0], pair[1], max_int))
         }
         ShapeType::Segment => test_segment_hit(position, shape.start, shape.end, max_int),
+        ShapeType::Ellipse | ShapeType::EllipseArc => {
+            let arc = shape.shape == ShapeType::EllipseArc;
+            let near = max_dist * max_dist;
+            if !arc && filled && shape.ellipse.squared_distance(false, position, false) <= near {
+                return true;
+            }
+            shape.ellipse.squared_distance(arc, position, true) <= near
+        }
         ShapeType::Rectangle => {
             if filled {
                 let mut poly = ShapePolySet::new();
@@ -182,6 +190,13 @@ pub fn shape_hit_area(shape: &EdaShape, area: Area, accuracy: i32, max_error: i3
             }
             arect.inflate_by(half_width);
             shape.poly.iter().filter_map(|polygon| polygon.first()).any(|outline| outline_hits(&arect, &outline.points, outline.closed))
+        }
+        ShapeType::Ellipse | ShapeType::EllipseArc => {
+            if !arect.intersects(&bbox) {
+                return false;
+            }
+            arect.inflate_by(half_width);
+            outline_hits(&arect, &shape.ellipse.polyline(shape.shape == ShapeType::EllipseArc, (accuracy / 2).max(1)), shape.shape == ShapeType::Ellipse)
         }
         ShapeType::Bezier => {
             if !arect.intersects(&bbox) {

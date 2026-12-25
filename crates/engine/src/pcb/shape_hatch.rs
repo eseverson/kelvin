@@ -40,7 +40,13 @@ impl EdaShape {
         }
         let mut shape_buffer = ShapePolySet::new();
         match self.shape {
-            ShapeType::Arc | ShapeType::Segment | ShapeType::Bezier => return hatching,
+            ShapeType::Arc | ShapeType::Segment | ShapeType::Bezier | ShapeType::EllipseArc => return hatching,
+            ShapeType::Ellipse => {
+                shape_buffer.new_outline();
+                for point in self.ellipse_points(max_error) {
+                    shape_buffer.append(point, -1, -1);
+                }
+            }
             ShapeType::Rectangle => {
                 let (w, h) = (self.end.x - self.start.x, self.end.y - self.start.y);
                 RoundRect::new(ShapeRect::from_pos_size(self.start, w, h), self.corner_radius, false).transform_to_polygon(&mut shape_buffer, max_error);

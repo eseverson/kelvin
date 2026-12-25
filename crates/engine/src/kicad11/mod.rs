@@ -5,6 +5,7 @@ mod tests;
 mod unseen;
 mod view;
 
+use crate::pcb::shape::EdaShape;
 use crate::pcb::zone::{Zone, ZoneFillMode};
 use crate::core::pcb_item::BoardItem;
 use crate::pcb::export::{Reporter, Severity};
@@ -141,8 +142,6 @@ pub fn unread(origin: &Option<std::sync::Arc<Origin>>, written: impl FnOnce() ->
 }
 
 pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool) -> Option<&'static str> {
-    let ends = |drawing: &Drawing| matches!(drawing, Drawing::Shape(shape) if shape.base.has_line_endings());
-    let knockout = |drawing: &Drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout));
     let drawings: &[Drawing] = match item {
         BoardItem::Drawing(drawing) => std::slice::from_ref(drawing),
         BoardItem::Footprint(footprint) => &footprint.drawings,
@@ -153,20 +152,22 @@ pub(crate) fn refuse_in_kicad10(item: &BoardItem, kicad11: impl FnOnce() -> bool
         BoardItem::Footprint(footprint) => &footprint.zones,
         _ => &[],
     };
-    let thieving = zones.iter().any(|zone| zone.fill_mode == ZoneFillMode::CopperThieving);
-    if !thieving && !drawings.iter().any(|drawing| ends(drawing) || knockout(drawing)) || kicad11() {
-        return None;
-    }
-    Some(if drawings.iter().any(ends) {
+    let has = |wanted: fn(&EdaShape) -> bool| drawings.iter().any(|drawing| matches!(drawing, Drawing::Shape(shape) if wanted(&shape.base)));
+    let message = if has(EdaShape::is_ellipse) {
+        "This is a KiCad 10 file, which cannot hold ellipses. Add the item to a KiCad 11 file instead."
+    } else if has(EdaShape::has_line_endings) {
         "This is a KiCad 10 file, which cannot hold line end shapes. Add the item to a KiCad 11 file instead."
-    } else if thieving {
+    } else if zones.iter().any(|zone| zone.fill_mode == ZoneFillMode::CopperThieving) {
         "This is a KiCad 10 file, which cannot hold copper thieving zones. Add the item to a KiCad 11 file instead."
-    } else {
+    } else if drawings.iter().any(|drawing| matches!(drawing, Drawing::Table(table) if table.cells.iter().any(|cell| cell.textbox.knockout))) {
         "This is a KiCad 10 file, which cannot hold knockout table cells. Add the item to a KiCad 11 file instead."
-    })
+    } else {
+        return None;
+    };
+    (!kicad11()).then_some(message)
 }
 
-pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with KiCad 10's rules, so KiCad 11 may report different items.";
+pub const RULES_NOTE: &str = "Kelvin checked this KiCad 11 file with the rules that KiCad 11 changed. KiCad 11 can still report different items.";
 
 pub fn rules_note(origin: &Option<std::sync::Arc<Origin>>) -> Option<&'static str> {
     origin.is_some().then_some(RULES_NOTE)
