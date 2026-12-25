@@ -47,7 +47,6 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
             "height" => parent == "footprint",
             "sim_electrical_type" => parent == "pad",
             "spec_frequency" | "dielectric_model" => parent == "layer",
-            "model" => child.child("type").is_some(),
             "generated" => child.child("type").and_then(|list| list.atom(0)).is_some_and(|atom| atom.raw != "tuning_pattern"),
             _ => false,
         },
@@ -66,7 +65,10 @@ pub(super) fn is_hidden(kind: Kind, parent: &str, child: &List) -> bool {
 }
 
 fn draws_line_endings(kind: Kind, parent: &str) -> bool {
-    matches!(kind, Kind::Board | Kind::Footprint) && matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "gr_ellipse_arc" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly" | "fp_ellipse_arc")
+    match kind {
+        Kind::Board | Kind::Footprint => matches!(parent, "gr_line" | "gr_arc" | "gr_curve" | "gr_poly" | "gr_ellipse_arc" | "fp_line" | "fp_arc" | "fp_curve" | "fp_poly" | "fp_ellipse_arc"),
+        Kind::Schematic | Kind::SymbolLib => matches!(parent, "polyline" | "arc" | "bezier" | "ellipse_arc"),
+    }
 }
 
 pub(super) fn tree(source: &str) -> Result<List<'_>, ParseError> {

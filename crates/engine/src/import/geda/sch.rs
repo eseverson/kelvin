@@ -297,7 +297,7 @@ impl SchIoGeda {
     }
 
     fn append_line(&mut self, layer: LineLayer, start: V2, end: V2, stroke: Stroke) {
-        self.screen.items.push(SchItem::Line(Line { layer, start, end, stroke, uuid: Kiid::random() }));
+        self.screen.items.push(SchItem::Line(Line { endings: Default::default(), layer, start, end, stroke, uuid: Kiid::random() }));
     }
 
     fn append_label(&mut self, position: V2, text: &str) {

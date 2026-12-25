@@ -322,7 +322,7 @@ impl EdaShape {
         }
     }
 
-    fn center(&self) -> V2 {
+    pub(super) fn center(&self) -> V2 {
         match self.shape {
             ShapeType::Arc => self.arc_center,
             ShapeType::Circle => self.start,

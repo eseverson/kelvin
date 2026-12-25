@@ -48,7 +48,8 @@ A project from an older KiCad version opens in Kelvin and saves in the KiCad 10 
 KiCad 11 files (up to 11.0 RC1) open, edit and save in the KiCad 11 format. Kelvin works on them as it does on KiCad 10 files. Items that are new in KiCad 11 and that Kelvin does not read, such as geometric constraints, are not drawn or checked, but they stay in the file.
 
 - **Ellipses and elliptical arcs** on boards, footprints, schematics and symbols are drawn, checked, edited and plotted. The properties panel changes their radii, rotation and arc angles. A KiCad 10 file cannot hold an ellipse.
-- **Line end shapes** on board graphics (arrows, circles, squares) are drawn, checked and exported, and you can change or remove them in the properties panel.
+- **Line end shapes** (arrows, circles, squares) on board, schematic and symbol graphics are drawn and exported. On boards they are also checked, and you can change or remove them in the properties panel. A KiCad 10 file cannot hold them.
+- **Extruded 3D bodies** on footprints are shown in the 3D view and renders and exported to STEP and the mesh formats. Their settings cannot be edited yet. A KiCad 10 file cannot hold them.
 - **Copper thieving zones** refill with the pattern KiCad 11 makes. Their pattern settings cannot be edited yet.
 - **Knockout table cells** are drawn and plotted.
 - **Reference images** that are rotated or see-through are drawn unrotated and opaque, and stay as they are in the file.

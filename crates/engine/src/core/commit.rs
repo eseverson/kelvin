@@ -384,12 +384,14 @@ impl<'a> Commit<'a> {
     }
 
     fn refuse_newer_format(&self, doc: DocId, item: &Item) -> Result<(), CommandError> {
-        let Item::Board(board_item) = item else { return Ok(()) };
-        let kicad11 = || match doc {
-            DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
-            _ => self.design.pcb().kicad11.is_some(),
+        let message = match item {
+            Item::Board(board_item) => crate::kicad11::refuse_in_kicad10(board_item, || match doc {
+                DocId::Footprint(_) => self.design.footprint(doc).kicad11.is_some(),
+                _ => self.design.pcb().kicad11.is_some(),
+            }),
+            Item::Sch(sch_item) => crate::kicad11::refuse_in_kicad10_schematic(&[sch_item], None, || self.design.schematic_is_kicad11(doc)),
         };
-        crate::kicad11::refuse_in_kicad10(board_item, kicad11).map_or(Ok(()), |message| Err(CommandError::Refused(message.to_owned())))
+        message.map_or(Ok(()), |message| Err(CommandError::Refused(message.to_owned())))
     }
 
     pub(super) fn append(&mut self, doc: DocId, item: Item) -> Result<(), CommandError> {
@@ -960,10 +962,14 @@ pub(super) fn diff(design: &Design, project: Option<(&str, &ProjectFile)>, picke
 }
 
 impl Commit<'_> {
-    pub fn set_lib_symbol(&mut self, doc: DocId, name: &str, symbol: Option<LibSymbol>) {
+    pub fn set_lib_symbol(&mut self, doc: DocId, name: &str, symbol: Option<LibSymbol>) -> Result<(), CommandError> {
         if self.design.lib_symbol(doc, name) != symbol.as_ref() {
+            if let Some(message) = crate::kicad11::refuse_in_kicad10_schematic(&[], symbol.as_ref(), || self.design.schematic_is_kicad11(doc)) {
+                return Err(CommandError::Refused(message.to_owned()));
+            }
             let other = self.design.swap_lib_symbol(doc, name, symbol);
             self.pickers.push(Picker::LibSymbol { doc, name: name.to_string(), other });
         }
+        Ok(())
     }
 }

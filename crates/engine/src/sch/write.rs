@@ -5,6 +5,7 @@ use crate::geom::V2;
 use crate::kiid::Kiid;
 use crate::sexpr::Writer;
 
+use super::line_ending::write_line_endings;
 use super::common::{Color, EdaText, Fill, FillType, HAlign, Stroke, VAlign};
 use super::format::{format_double, format_iu, ki_round};
 use super::shape::{Shape, ShapeKind};
@@ -126,6 +127,7 @@ pub fn write_effects(w: &mut Writer, text: &EdaText) {
 
 fn finish_shape(w: &mut Writer, shape: &Shape) {
     write_stroke(w, &shape.stroke);
+    write_line_endings(w, &shape.endings);
     write_fill(w, &shape.fill);
     if shape.uuid != Kiid::NIL {
         w.open("uuid").string(&shape.uuid.to_string()).close();

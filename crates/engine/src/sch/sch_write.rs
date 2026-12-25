@@ -13,6 +13,7 @@ use crate::pcb::embedded::EmbeddedFiles;
 use super::embedded::{clear_embedded_fonts, write_embedded};
 use super::field::{Field, FieldId, FieldParent};
 use super::format::{format_angle, format_double, format_g};
+use super::line_ending::write_line_endings;
 use super::items::{Bitmap, BusEntry, Group, Junction, Line, LineLayer, NoConnect, RuleArea, Table, base64_encode};
 use super::label::{Label, LabelKind, LabelShape, SpinStyle, spin_style};
 use super::lib_symbol::LibSymbol;
@@ -549,6 +550,9 @@ fn save_line(w: &mut Writer, line: &Line) {
     }
     w.close();
     write_stroke(w, &line.stroke);
+    if line.layer == LineLayer::Notes {
+        write_line_endings(w, &line.endings);
+    }
     uuid(w, line.uuid);
     w.close();
 }

@@ -2,6 +2,7 @@
 // sch_rule_area.cpp, sch_bitmap.cpp with common/bitmap_base.cpp (PPI), sch_table.cpp, sch_group.cpp and bus_alias.cpp
 // (persisted state), and wxWidgets base64 as KiCad uses it.
 
+use super::line_ending::LineEndings;
 use std::collections::BTreeMap;
 
 use crate::geom::V2;
@@ -66,6 +67,7 @@ pub struct Line {
     pub end: V2,
     pub stroke: Stroke,
     pub uuid: Kiid,
+    pub endings: LineEndings,
 }
 
 #[derive(Debug, Clone, PartialEq)]

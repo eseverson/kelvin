@@ -519,6 +519,7 @@ pub fn shape_mirror(shape: &mut Shape, centre: i32, direction: FlipDirection) {
             flip(&mut shape.end);
             flip(&mut shape.arc_center);
             std::mem::swap(&mut shape.start, &mut shape.end);
+            shape.endings.swap(0, 1);
         }
         ShapeKind::Poly => shape.points.iter_mut().for_each(flip),
         ShapeKind::Bezier => {

@@ -123,7 +123,7 @@ impl SchParser {
                         let seg = chain.csegment(seg_id);
                         let mut stroke = Stroke::new(0, LineStyle::Default);
                         SchParser::apply_line_style(&line_styles, &mut stroke, &style)?;
-                        created.push(Created::Item(SchItem::Line(Line {
+                        created.push(Created::Item(SchItem::Line(Line { endings: Default::default(),
                             layer: LineLayer::Notes,
                             start: seg.a,
                             end: seg.b,
@@ -199,7 +199,7 @@ impl SchParser {
                     }
                     for seg_id in 0..chain.segment_count() {
                         let seg = chain.csegment(seg_id);
-                        created.push(Created::Item(SchItem::Line(Line {
+                        created.push(Created::Item(SchItem::Line(Line { endings: Default::default(),
                             layer: LineLayer::Wire,
                             start: seg.a,
                             end: seg.b,
