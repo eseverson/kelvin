@@ -326,7 +326,7 @@
       };
       const bare = (net) => (/^unconnected-\(/.test(net) ? "" : net.slice(net.lastIndexOf("/") + 1));
       const plain = (net) => net.replaceAll("{slash}", "/");
-      const agrees = (has, net) => [plain(net), `/${plain(net)}`].includes(plain(has)) || plain(bare(has)) === plain(net);
+      const agrees = (has, net, names) => has === net || (!(net.includes("/") && names?.has(net)) && ([plain(net), `/${plain(net)}`].includes(plain(has)) || plain(bare(has)) === plain(net)));
       const compare = () => {
         const held = state();
         const side = [...held.values()].some((row) => row.nets.has("schematic")) ? "schematic" : "board";
@@ -339,7 +339,7 @@
             continue;
           }
           seen.add(row);
-          const off = [...row.nets].filter(([, has]) => !agrees(has, net));
+          const off = [...row.nets].filter(([, has]) => !agrees(has, net, nets));
           if (off.length) wrong.push({ pin: `${ref}.${row.pin}`, has: off[0][1], want: net, ...(off.length < row.nets.size ? { on: off[0][0] } : {}) });
         }
         const unlisted = [...held.values()].filter((row) => !seen.has(row) && [...row.nets.values()].some((net) => bare(net)));
