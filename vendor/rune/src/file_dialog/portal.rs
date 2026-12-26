@@ -142,7 +142,7 @@ mod tests {
     }
     #[test]
     fn options_carry_token_filters_folder_and_save_name() {
-        let here = std::env::temp_dir();
+        let here: PathBuf = std::env::temp_dir().components().collect();
         let folder_bytes = path_bytes(&here).unwrap();
         let options = FileDialogOptions { title: "Import".into(), directory: Some(here.join(format!("rune-missing-{}/projects", std::process::id()))),
             file_name: Some("export.csv".into()), filters: vec![] }.filter("Exports", &["csv"]);
