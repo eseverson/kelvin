@@ -56,12 +56,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: hridaya423/kelvin/.github/actions/board-diff@v0.2.6</code></pre></div>
+      - uses: hridaya423/kelvin/.github/actions/board-diff@board-diff-v1</code></pre></div>
 <ul class="dots">
 <li><code>pull-requests: write</code> posts the comment.</li>
 <li><code>contents: write</code> shows the pictures inside the comment: they go to a branch of their own, <code>kelvin-board-pictures</code>, never to your other branches. You can delete that branch at any time; old comments then lose their pictures. With <code>contents: read</code>, the comment links to the pictures in the run instead.</li>
 <li>A pull request from a fork gets a read-only token, so the result goes to the job summary and the pictures stay with the run. Do not switch to <code>pull_request_target</code> to change that.</li>
-<li>It runs on Linux x86_64 runners and downloads the latest Kelvin release, checked against the release&#39;s checksum. Set <code>with: version: 0.2.5</code> to stay on one release.</li>
+<li>It runs on Linux x86_64 runners, installs a software renderer (<code>mesa-vulkan-drivers</code>) if there is none, and downloads the latest Kelvin release, checked against the release&#39;s checksum. Set <code>with: version: 0.2.6</code> to stay on one release.</li>
 </ul>
 <h3 id="simulate">Simulate</h3>
 <div class="term" data-name="Output" data-copy><div class="term-head"><span>Output</span></div><pre><code>kelvin sch sim schematic.kicad_sch --signal 'V(/out)' --brief

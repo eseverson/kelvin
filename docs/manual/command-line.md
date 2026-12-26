@@ -56,13 +56,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: hridaya423/kelvin/.github/actions/board-diff@v0.2.6
+      - uses: hridaya423/kelvin/.github/actions/board-diff@board-diff-v1
 ```
 
 - `pull-requests: write` posts the comment.
 - `contents: write` shows the pictures inside the comment: they go to a branch of their own, `kelvin-board-pictures`, never to your other branches. You can delete that branch at any time; old comments then lose their pictures. With `contents: read`, the comment links to the pictures in the run instead.
 - A pull request from a fork gets a read-only token, so the result goes to the job summary and the pictures stay with the run. Do not switch to `pull_request_target` to change that.
-- It runs on Linux x86_64 runners and downloads the latest Kelvin release, checked against the release's checksum. Set `with: version: 0.2.5` to stay on one release.
+- It runs on Linux x86_64 runners, installs a software renderer (`mesa-vulkan-drivers`) if there is none, and downloads the latest Kelvin release, checked against the release's checksum. Set `with: version: 0.2.6` to stay on one release.
 
 ### Simulate
 
