@@ -339,7 +339,8 @@
             continue;
           }
           seen.add(row);
-          const off = [...row.nets].filter(([, has]) => !agrees(has, net, nets));
+          const twin = (has) => !nets.has(net) && [...row.nets.values()].some((one) => plain(one) === plain(has) && agrees(one, net));
+          const off = [...row.nets].filter(([, has]) => !agrees(has, net, nets) && !twin(has));
           if (off.length) wrong.push({ pin: `${ref}.${row.pin}`, has: off[0][1], want: net, ...(off.length < row.nets.size ? { on: off[0][0] } : {}) });
         }
         const unlisted = [...held.values()].filter((row) => !seen.has(row) && [...row.nets.values()].some((net) => bare(net)));
@@ -355,7 +356,7 @@
       const fields = unlike();
       if (!fix || !(first.wrong.length || fields.length)) return { ...first.report, ...(fields.length ? { fields } : {}) };
       if (fields.length) k.apply("symbol.set_fields", { edits: fields.map(({ ref, field, want: value }) => ({ reference: ref, field: field === "value" ? "Value" : "Footprint", value })) });
-      const wrong = want === "board" ? first.wrong.filter(({ has, want: net }) => first.nets.has(net) || !bare(has) || !net.endsWith(`/${plain(bare(has))}`)) : first.wrong;
+      const wrong = want === "board" ? first.wrong.filter(({ has, want: net }) => [...first.nets].some((one) => plain(one) === plain(net)) || !bare(has) || !net.endsWith(`/${plain(bare(has))}`)) : first.wrong;
       if (!wrong.length) return { ...first.report, fixed: fields };
       const patch = {};
       for (const { pin, want: net } of wrong) {
