@@ -56,6 +56,7 @@ struct Description {
     title: String,
     location: Location,
     after: Option<String>,
+    replaces: bool,
     equivalent: Option<Shortcut>,
     keys_first: bool,
     enabled: bool,
@@ -103,6 +104,13 @@ impl<S> MenuItem<S> {
     /// items name the item they follow. Items after the same anchor keep the order given. A
     /// menu without the anchor takes the item at its end, as without one.
     pub fn after(mut self, anchor: impl Into<String>) -> Self { self.description.after = Some(anchor.into()); self }
+    /// Put this item in the place of a native item of its menu, named by its AppKit action
+    /// (`"orderFrontStandardAboutPanel:"`): the native item is hidden while this one is there.
+    pub fn instead_of(self, action: impl Into<String>) -> Self {
+        let mut item = self.after(action);
+        item.description.replaces = true;
+        item
+    }
     pub fn key_equivalent(mut self, shortcut: Shortcut) -> Self { self.description.equivalent = Some(shortcut); self }
     /// Let the window's own key handling see this item's key equivalent first. AppKit gives a
     /// menu equivalent to the menu before any view, so by default the item takes the chord
@@ -116,7 +124,7 @@ impl<S> MenuItem<S> {
 impl<S: 'static> MenuItem<S> {
     pub fn new(title: impl Into<String>, action: fn(&mut S, &mut Tx)) -> Self {
         let title = title.into();
-        Self { description: Description { id: title.clone(), title, location: Location::App, after: None,
+        Self { description: Description { id: title.clone(), title, location: Location::App, after: None, replaces: false,
             equivalent: None, keys_first: false, enabled: true, checked: false, separator: false }, action: Arc::new(action) }
     }
     /// Replace the item's action with one that captures state, where a plain `fn` cannot know
