@@ -411,11 +411,11 @@ fn menu(s: &State, compare: &Compare, left: f32, room: f32) -> Option<El> {
 
 fn documents(compare: &Compare, k: &Kit) -> Option<El> {
     (compare.kinds.len() > 1).then(|| {
-        let selected = usize::from(compare.kind == DocKind::Schematic);
-        SegmentedControl::new(&["Board", "Schematic"], Some(selected))
+        let selected = usize::from(compare.kind == DocKind::Board);
+        SegmentedControl::new(&["Schematic", "Board"], Some(selected))
             .label("Document")
             .fit()
-            .on_pick(|s: &mut State, index, _| s.compare_kind(if index == 0 { DocKind::Board } else { DocKind::Schematic }))
+            .on_pick(|s: &mut State, index, _| s.compare_kind(if index == 0 { DocKind::Schematic } else { DocKind::Board }))
             .build(k)
             .key("compare-kind")
     })
