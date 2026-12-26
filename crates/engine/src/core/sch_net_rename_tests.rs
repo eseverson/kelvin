@@ -119,7 +119,7 @@ fn a_net_has_one_name_on_every_sheet_after_a_rename() {
 }
 
 #[test]
-fn a_rename_onto_an_existing_net_is_refused_and_merge_joins_them_and_pins_named_uart0_tx_and_uart1_tx_stay_apart() {
+fn two_nets_join_only_when_asked_by_rename_or_pin_connect() {
     let mut engine = project("collision");
     let refused = rename(&mut engine, json!({ "from": "+3V3", "to": "SDA" })).unwrap_err();
     assert!(refused.contains("rename would join it with +3V3 (2 pads)"), "power symbol and flag pins do not count: {refused}");
