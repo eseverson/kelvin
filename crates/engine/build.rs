@@ -13,7 +13,8 @@ fn main() {
         return;
     }
     if std::env::var_os("CARGO_TARGET_DIR").is_none() {
-        panic!("set CARGO_TARGET_DIR to the build directory of your lane (rule 6 of docs/briefs/lanes.md)");
+        println!("cargo::error=set CARGO_TARGET_DIR to the build directory of your lane (rule 6 of docs/briefs/lanes.md)");
+        return;
     }
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     let build_directory = out.ancestors().nth(4).expect("OUT_DIR lies four levels below the build directory");
