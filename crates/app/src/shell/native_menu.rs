@@ -2,6 +2,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 use kelvin_engine::action::find_action;
+use kelvin_engine::i18n::ABOUT_KELVIN;
 use rune::{AppHandle, KeyPlatform, MenuItem, Shortcut};
 
 use super::keymap::{Action, MAC_RESERVED, Preset, kicad_chord};
@@ -82,6 +83,13 @@ fn settings_item(s: &State) -> MenuItem<State> {
     item.with_action(|s: &mut State, _| s.run_soon(Action::OpenPreferences))
 }
 
+fn about_item(s: &State) -> MenuItem<State> {
+    MenuItem::new(s.tr(ABOUT_KELVIN), noop)
+        .id("about")
+        .instead_of("orderFrontStandardAboutPanel:")
+        .with_action(|s: &mut State, tx| super::palette::menu::pick(s, &Pick::Run(Target::Command(Action::About)), tx))
+}
+
 fn a_standard_edit_row(pick: &Pick) -> bool {
     matches!(pick, Pick::Run(Target::Command(Action::Undo | Action::Redo | Action::Cut | Action::Copy | Action::Paste | Action::SelectAll)))
 }
@@ -129,7 +137,7 @@ fn walk(s: &State, rows: &[Row], path: &mut Vec<String>, out: &mut Vec<MenuItem<
 }
 
 pub(crate) fn items(s: &State) -> Vec<MenuItem<State>> {
-    let mut out = vec![settings_item(s)];
+    let mut out = vec![settings_item(s), about_item(s)];
     walk(s, &rows(s), &mut Vec::new(), &mut out, &mut 0);
     out
 }
