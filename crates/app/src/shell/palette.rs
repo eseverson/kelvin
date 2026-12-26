@@ -44,8 +44,8 @@ const KEYWORD_BONUS: i32 = 20;
 const SUGGESTED: [Action; 8] = [
     Action::ZoomFit,
     Action::ZoomSelection,
-    Action::ViewBoard,
     Action::ViewSchematic,
+    Action::ViewBoard,
     Action::SheetBack,
     Action::CycleLayerColors,
     Action::ToggleUnits,

@@ -4,7 +4,7 @@ This page explains how Kelvin's single window is arranged so you can open projec
 
 Kelvin puts all of its editors in one window. The title bar holds the project name and the view switch, the canvas fills the center, editing tools sit in a strip at the bottom of the canvas, and **Checks** opens on the right.
 
-![The Board view of a demo project: the appearance panel at the left, the Board, Schematic, and 3D switch in the title bar, the tool strip at the bottom of the canvas, and the Checks button at the top right.](images/window-board.png)
+![The Board view of a demo project: the appearance panel at the left, the Schematic, Board, and 3D switch in the title bar, the tool strip at the bottom of the canvas, and the Checks button at the top right.](images/window-board.png)
 
 ## Projects and tabs
 
